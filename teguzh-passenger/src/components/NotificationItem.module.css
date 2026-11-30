@@ -1,0 +1,86 @@
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-default);
+  transition: all var(--transition-fast);
+}
+
+.item:hover {
+  background: var(--bg-card-hover);
+}
+
+.unread {
+  border-left: 3px solid var(--amber);
+  background: rgba(245, 158, 11, 0.04);
+}
+
+.read {
+  opacity: 0.8;
+}
+
+.iconCol {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.alertIcon { color: #EF4444; }
+.ticketIcon { color: var(--teal-light); }
+.promoIcon { color: #F59E0B; }
+.infoIcon { color: #3B82F6; }
+
+.bodyCol {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.time {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.message {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.markReadBtn {
+  color: var(--text-tertiary);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.markReadBtn:hover {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--success);
+}

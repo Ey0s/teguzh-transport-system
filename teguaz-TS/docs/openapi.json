@@ -1,0 +1,15 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Teguzh API", "version": "1.0.0" },
+  "servers": [{ "url": "/api/v1" }],
+  "components": { "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } }, "parameters": { "TripId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } } } },
+  "paths": {
+    "/trips/{id}/seats": { "get": { "summary": "Get live seat availability", "parameters": [{ "$ref": "#/components/parameters/TripId" }], "responses": { "200": { "description": "Seat map" } } } },
+    "/trips/{id}/tracking": { "get": { "summary": "Get live trip tracking", "parameters": [{ "$ref": "#/components/parameters/TripId" }], "responses": { "200": { "description": "Tracking state" } } } },
+    "/analytics": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Tenant-scoped analytics", "responses": { "200": { "description": "Operational metrics" } } } },
+    "/analytics/csv": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Export route analytics as CSV", "responses": { "200": { "description": "CSV report" } } } },
+    "/notifications": { "get": { "security": [{ "bearerAuth": [] }], "summary": "List notifications", "responses": { "200": { "description": "Notifications" } } } },
+    "/feedback": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Review a completed trip", "responses": { "201": { "description": "Feedback" } } } },
+    "/support": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Create a support request", "responses": { "201": { "description": "Support request" } } } }
+  }
+}

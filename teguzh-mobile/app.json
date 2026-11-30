@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Teguzh (ተጓዥ)",
+    "slug": "teguzh-passenger",
+    "scheme": "teguzh",
+    "version": "1.0.0",
+    "sdkVersion": "57.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F4F7F3",
+    "primaryColor": "#145D4B",
+    "splash": {
+      "backgroundColor": "#F4F7F3",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F4F7F3"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

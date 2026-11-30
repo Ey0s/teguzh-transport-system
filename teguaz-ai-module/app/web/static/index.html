@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Teguzh AI — Intelligence Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        const p = window.location.protocol === 'file:';
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = p ? 'styles.css' : '/assets/styles.css';
+        document.head.appendChild(link);
+        window.__TEGUZH_SCRIPT__ = p ? 'app.js' : '/assets/app.js';
+      })();
+    </script>
+  </head>
+  <body>
+
+    <!-- Ambient background -->
+    <div class="ambient" aria-hidden="true">
+      <div class="ambient__orb ambient__orb--a"></div>
+      <div class="ambient__orb ambient__orb--b"></div>
+      <div class="ambient__orb ambient__orb--c"></div>
+      <div class="ambient__grid"></div>
+    </div>
+
+    <!-- Sidebar nav -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <div class="sidebar__logo">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="14" cy="14" r="13" stroke="url(#lg1)" stroke-width="1.5"/>
+            <path d="M8 14 L14 8 L20 14 L14 20 Z" fill="url(#lg2)" opacity="0.9"/>
+            <circle cx="14" cy="14" r="3" fill="white" opacity="0.95"/>
+            <defs>
+              <linearGradient id="lg1" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#5ce1e6"/>
+                <stop offset="1" stop-color="#8b9cff"/>
+              </linearGradient>
+              <linearGradient id="lg2" x1="8" y1="8" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#5ce1e6"/>
+                <stop offset="1" stop-color="#ffb86b"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="sidebar__brand-text">
+          <span class="sidebar__brand-name">Teguzh AI</span>
+          <span class="sidebar__brand-sub">Intelligence Platform</span>
+        </div>
+      </div>
+
+      <div class="sidebar__section-label">Navigation</div>
+      <ul class="sidebar__nav">
+        <li><a class="sidebar__link sidebar__link--active" data-view="overview" href="#">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 11l8-9 8 9v7a1 1 0 01-1 1H3a1 1 0 01-1-1v-7z"/></svg>
+          Overview
+        </a></li>
+        <li><a class="sidebar__link" data-view="data" href="#">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 12a1 1 0 000 2h14a1 1 0 000-2H3zm0-4a1 1 0 000 2h14a1 1 0 000-2H3zm1-5a1 1 0 000 2h12a1 1 0 000-2H4z"/></svg>
+          Data Studio
+        </a></li>
+        <li><a class="sidebar__link" data-view="train" href="#">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0zM6 18a1 1 0 001-1v-2.065a8.935 8.935 0 00-2-.712V17a1 1 0 001 1z"/></svg>
+          Model Training
+        </a></li>
+        <li><a class="sidebar__link" data-view="compare" href="#">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 10a8 8 0 1116 0 8 8 0 01-16 0zm8-4a4 4 0 100 8 4 4 0 000-8z"/></svg>
+          Comparison
+        </a></li>
+        <li><a class="sidebar__link" data-view="predict" href="#">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11 4a1 1 0 10-2 0v4a1 1 0 102 0V7zm-3 1a1 1 0 10-2 0v3a1 1 0 102 0V8zM8 9a1 1 0 00-2 0v2a1 1 0 102 0V9z" clip-rule="evenodd"/></svg>
+          Predict
+        </a></li>
+        <li><a class="sidebar__link" data-view="insights" href="#">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zm4.657 2.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zm3 6v-1h4v1a2 2 0 11-4 0zm4-2a4 4 0 10-4 0h4z"/></svg>
+          Insights
+        </a></li>
+      </ul>
+
+      <div class="sidebar__section-label">System</div>
+      <div class="sidebar__status" id="sidebarStatus">
+        <div class="status-dot status-dot--ok" id="statusDot"></div>
+        <span id="statusText">Connecting…</span>
+      </div>
+      <div class="sidebar__status" id="sidebarGeminiStatus" style="margin-top:6px;">
+        <div class="status-dot status-dot--warn" id="geminiStatusDot"></div>
+        <span id="geminiStatusText">Gemini loading…</span>
+      </div>
+
+      <div class="sidebar__footer">
+        <span class="sidebar__version">v1.0.0</span>
+      </div>
+    </nav>
+
+    <!-- Mobile top bar -->
+    <div class="topbar">
+      <button class="topbar__menu" id="menuToggle" aria-label="Toggle menu">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+      </button>
+      <span class="topbar__title">Teguzh AI</span>
+      <span id="jobBadgeMobile" class="badge badge--idle">Idle</span>
+    </div>
+
+    <!-- Main content -->
+    <main class="main" id="main">
+
+      <!-- ── VIEW: Overview ── -->
+      <div class="view view--active" id="view-overview">
+        <div class="view__header">
+          <div>
+            <p class="eyebrow">Teguzh Transport Intelligence</p>
+            <h1 class="view__title">AI Dashboard</h1>
+            <p class="view__sub">Demand forecasting and ETA prediction in one unified interface.</p>
+          </div>
+          <div class="view__header-actions">
+            <button class="btn btn--ghost" data-action="generate-data">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
+              Generate Data
+            </button>
+            <button class="btn btn--primary" data-action="train-models">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM14 11a1 1 0 011 1v1h1a1 1 0 110 2h-1v1a1 1 0 11-2 0v-1h-1a1 1 0 110-2h1v-1a1 1 0 011-1z"/></svg>
+              Train Models
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI strip -->
+        <div class="kpi-strip" id="kpiStrip">
+          <div class="kpi-card kpi-card--accent">
+            <div class="kpi-card__icon">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 12a1 1 0 000 2h14a1 1 0 000-2H3zm0-4a1 1 0 000 2h14a1 1 0 000-2H3zm1-5a1 1 0 000 2h12a1 1 0 000-2H4z"/></svg>
+            </div>
+            <div>
+              <p class="kpi-card__label">Total Rows</p>
+              <p class="kpi-card__value" id="heroRows">—</p>
+              <p class="kpi-card__sub">Demand + ETA combined</p>
+            </div>
+          </div>
+          <div class="kpi-card kpi-card--warm">
+            <div class="kpi-card__icon">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg>
+            </div>
+            <div>
+              <p class="kpi-card__label">Best Model</p>
+              <p class="kpi-card__value" id="heroBestModel">Ready</p>
+              <p class="kpi-card__sub">Auto-ranked after training</p>
+            </div>
+          </div>
+          <div class="kpi-card kpi-card--cool">
+            <div class="kpi-card__icon">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11 4a1 1 0 10-2 0v4a1 1 0 102 0V7zm-3 1a1 1 0 10-2 0v3a1 1 0 102 0V8zM8 9a1 1 0 00-2 0v2a1 1 0 102 0V9z" clip-rule="evenodd"/></svg>
+            </div>
+            <div>
+              <p class="kpi-card__label">Training Progress</p>
+              <p class="kpi-card__value" id="heroProgress">0%</p>
+              <p class="kpi-card__sub" id="heroProgressSubtext">Waiting to start</p>
+            </div>
+          </div>
+          <div class="kpi-card kpi-card--purple">
+            <div class="kpi-card__icon">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zm6-4a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zm6-3a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+            </div>
+            <div>
+              <p class="kpi-card__label">Algorithms</p>
+              <p class="kpi-card__value" id="heroAlgos">—</p>
+              <p class="kpi-card__sub">Available for training</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="two-col">
+          <div class="card">
+            <div class="card__header">
+              <h2 class="card__title">Quick Workflow</h2>
+              <p class="card__sub">Three steps to a trained model.</p>
+            </div>
+            <div class="timeline">
+              <div class="timeline__step">
+                <div class="timeline__num">1</div>
+                <div class="timeline__body">
+                  <strong>Generate synthetic data</strong>
+                  <p>Creates realistic demand and ETA CSV datasets in the backend <code>data/</code> folder.</p>
+                </div>
+              </div>
+              <div class="timeline__step">
+                <div class="timeline__num">2</div>
+                <div class="timeline__body">
+                  <strong>Select task &amp; algorithms</strong>
+                  <p>Pick Demand Forecasting or ETA Prediction, then choose which models to benchmark.</p>
+                </div>
+              </div>
+              <div class="timeline__step">
+                <div class="timeline__num">3</div>
+                <div class="timeline__body">
+                  <strong>Train, compare, promote</strong>
+                  <p>All models run in parallel. The best performer is promoted automatically.</p>
+                </div>
+              </div>
+            </div>
+            <div class="card__actions">
+              <button class="btn btn--ghost" data-action="generate-data">Generate Data</button>
+              <button class="btn btn--primary" data-action="train-models">Start Training</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card__header">
+              <h2 class="card__title">Live Training Status</h2>
+              <div class="inline-flex gap-8">
+                <span id="jobBadge" class="badge badge--idle">Idle</span>
+                <span id="jobId" class="text-muted fs-sm">No active job</span>
+              </div>
+            </div>
+            <div class="progress-block">
+              <div class="ring-wrap">
+                <svg class="ring" viewBox="0 0 100 100">
+                  <circle class="ring__track" cx="50" cy="50" r="40"/>
+                  <circle class="ring__fill" id="ringFill" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+                </svg>
+                <div class="ring__label">
+                  <span id="progressPct" class="ring__pct">0%</span>
+                  <span class="ring__sub">progress</span>
+                </div>
+              </div>
+              <div class="progress-detail">
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar">
+                    <div class="progress-bar__fill" id="progressFill"></div>
+                  </div>
+                  <span id="progressPctBar" class="text-muted fs-sm">0%</span>
+                </div>
+                <p id="progressMessage" class="progress-message">Waiting to start</p>
+                <div id="progressLog" class="progress-log"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── VIEW: Data Studio ── -->
+      <div class="view" id="view-data">
+        <div class="view__header">
+          <div>
+            <p class="eyebrow">Data Management</p>
+            <h1 class="view__title">Data Studio</h1>
+            <p class="view__sub">Generate, inspect, and refresh synthetic datasets.</p>
+          </div>
+          <div class="view__header-actions">
+            <button class="btn btn--ghost" id="generateDataBtn">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
+              Regenerate
+            </button>
+          </div>
+        </div>
+        <div class="notice" id="dataStatus">Loading datasets…</div>
+        <div class="dataset-grid" id="datasetCards"></div>
+      </div>
+
+      <!-- ── VIEW: Model Training ── -->
+      <div class="view" id="view-train">
+        <div class="view__header">
+          <div>
+            <p class="eyebrow">ML Pipeline</p>
+            <h1 class="view__title">Model Training</h1>
+            <p class="view__sub">Select prediction type, pick algorithms, and launch a training job.</p>
+          </div>
+        </div>
+        <div class="two-col two-col--asymmetric">
+          <div class="card">
+            <div class="card__header">
+              <h2 class="card__title">Configuration</h2>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Prediction Task</label>
+              <div class="task-toggle" id="taskToggle">
+                <label class="task-option task-option--demand">
+                  <input type="radio" name="taskType" value="demand" checked />
+                  <div class="task-option__body">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zm6-4a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zm6-3a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+                    <span class="task-option__title">Demand Forecasting</span>
+                    <span class="task-option__desc">Predict passenger ticket demand per route</span>
+                  </div>
+                </label>
+                <label class="task-option task-option--eta">
+                  <input type="radio" name="taskType" value="eta" />
+                  <div class="task-option__body">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
+                    <span class="task-option__title">ETA Prediction</span>
+                    <span class="task-option__desc">Predict remaining travel time and delays</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label">Algorithms</label>
+                <button class="btn-link" id="refreshAlgorithmsBtn">Refresh</button>
+              </div>
+              <div class="algo-grid" id="algorithmList"></div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Data Options</label>
+              <label class="toggle-check">
+                <input type="checkbox" id="forceRegenData" />
+                <span class="toggle-check__track"></span>
+                <span>Regenerate synthetic data before training</span>
+              </label>
+            </div>
+
+            <div class="card__actions">
+              <button class="btn btn--primary btn--wide" id="trainBtn">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3z"/></svg>
+                Launch Training Job
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card__header">
+              <h2 class="card__title">Live Progress</h2>
+              <div class="inline-flex gap-8">
+                <span id="jobBadge2" class="badge badge--idle">Idle</span>
+              </div>
+            </div>
+            <p id="jobId2" class="text-muted fs-sm" style="margin-bottom: 16px;">No active job</p>
+            <div class="big-progress">
+              <div class="big-ring-wrap">
+                <svg class="big-ring" viewBox="0 0 120 120">
+                  <circle class="ring__track" cx="60" cy="60" r="50"/>
+                  <circle class="ring__fill ring__fill--big" id="bigRingFill" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+                </svg>
+                <div class="ring__label ring__label--big">
+                  <span id="progressPct2" class="ring__pct ring__pct--big">0%</span>
+                  <span class="ring__sub">complete</span>
+                </div>
+              </div>
+              <div class="big-progress__bar">
+                <div class="progress-bar progress-bar--thick">
+                  <div class="progress-bar__fill" id="progressFill2"></div>
+                </div>
+                <p id="progressMessage2" class="progress-message" style="margin-top:10px;">Waiting to start</p>
+              </div>
+            </div>
+            <div id="progressLog2" class="progress-log progress-log--tall"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── VIEW: Comparison ── -->
+      <div class="view" id="view-compare">
+        <div class="view__header">
+          <div>
+            <p class="eyebrow">Model Evaluation</p>
+            <h1 class="view__title">Model Comparison</h1>
+            <p class="view__sub">Ranked by the primary metric. Select a model to promote it.</p>
+          </div>
+          <div class="view__header-actions">
+            <button class="btn btn--primary" id="saveSelectionBtn" disabled>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M7.707 10.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V6h5a2 2 0 012 2v7a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2h5v5.586l-1.293-1.293z"/></svg>
+              Save Selected
+            </button>
+          </div>
+        </div>
+        <div id="bestModelBanner" class="alert alert--success hidden"></div>
+        <div id="comparisonTable" class="model-grid"></div>
+        <div id="chartArea" class="chart-section"></div>
+      </div>
+
+      <!-- ── VIEW: Predict ── -->
+      <div class="view" id="view-predict">
+        <div class="view__header">
+          <div>
+            <p class="eyebrow">Inference</p>
+            <h1 class="view__title">Run Prediction</h1>
+            <p class="view__sub">Send a single prediction request to the trained model.</p>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card__header">
+              <h2 class="card__title">Demand Forecast</h2>
+              <span class="badge badge--idle">POST /forecast/demand</span>
+            </div>
+            <div class="predict-form" id="demandForm">
+              <div class="field-group">
+                <label class="field-label" for="d_trip_date">Trip Date</label>
+                <input class="input" type="date" id="d_trip_date" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="d_route_id">Route ID</label>
+                <input class="input" type="number" id="d_route_id" value="1" min="1" max="30" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="d_capacity">Capacity</label>
+                <input class="input" type="number" id="d_capacity" value="48" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="d_temperature">Temperature (°C)</label>
+                <input class="input" type="number" id="d_temperature" value="22" step="0.1" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="d_prev_demand">Previous Demand</label>
+                <input class="input" type="number" id="d_prev_demand" value="40" />
+              </div>
+              <label class="toggle-check">
+                <input type="checkbox" id="d_is_holiday" />
+                <span class="toggle-check__track"></span>
+                <span>Is Holiday</span>
+              </label>
+              <button class="btn btn--primary btn--wide" style="margin-top:16px;" id="demandPredictBtn">Run Prediction</button>
+            </div>
+            <div id="demandResult" class="predict-result hidden"></div>
+          </div>
+
+          <div class="card">
+            <div class="card__header">
+              <h2 class="card__title">ETA Prediction</h2>
+              <span class="badge badge--idle">POST /forecast/eta</span>
+            </div>
+            <div class="predict-form" id="etaForm">
+              <div class="field-group">
+                <label class="field-label" for="e_departure_time">Departure Time</label>
+                <input class="input" type="datetime-local" id="e_departure_time" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="e_route_id">Route ID</label>
+                <input class="input" type="number" id="e_route_id" value="1" min="1" max="30" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="e_distance_km">Distance (km)</label>
+                <input class="input" type="number" id="e_distance_km" value="120" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="e_planned_duration">Planned Duration (min)</label>
+                <input class="input" type="number" id="e_planned_duration" value="180" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="e_traffic_index">Traffic Index (0–1)</label>
+                <input class="input" type="number" id="e_traffic_index" value="0.3" step="0.01" min="0" max="1" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="e_weather_index">Weather Index (0–1)</label>
+                <input class="input" type="number" id="e_weather_index" value="0.2" step="0.01" min="0" max="1" />
+              </div>
+              <button class="btn btn--primary btn--wide" style="margin-top:16px;" id="etaPredictBtn">Run Prediction</button>
+            </div>
+            <div id="etaResult" class="predict-result hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── VIEW: Insights (Gemini BI) ── -->
+      <div class="view" id="view-insights">
+        <div class="view__header">
+          <div>
+            <p class="eyebrow">Gemini Business Intelligence</p>
+            <h1 class="view__title">Insights</h1>
+            <p class="view__sub">Demand forecast + ETA prediction + scenario analysis explained in plain business language by Gemini.</p>
+          </div>
+          <div class="view__header-actions">
+            <div class="inline-flex gap-8" style="align-items:center;">
+              <div class="status-dot" id="insightGeminiDot" style="width:10px;height:10px;border-radius:50%;background:var(--text-muted);flex-shrink:0;"></div>
+              <span id="insightGeminiLabel" class="text-muted fs-sm">Gemini status unknown</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <!-- LEFT: Input form -->
+          <div class="card">
+            <div class="card__header">
+              <h2 class="card__title">Route Parameters</h2>
+              <p class="card__sub">Supply the data — Qwen explains the rest.</p>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="i_route_id">Route ID</label>
+              <input class="input" type="number" id="i_route_id" value="1" min="1" max="30" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="i_trip_date">Trip Date</label>
+              <input class="input" type="date" id="i_trip_date" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="i_departure_time">Departure Time</label>
+              <input class="input" type="datetime-local" id="i_departure_time" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="i_capacity">Bus Capacity (seats)</label>
+              <input class="input" type="number" id="i_capacity" value="48" min="1" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="i_ticket_price">Avg Ticket Price (ETB)</label>
+              <input class="input" type="number" id="i_ticket_price" value="85" min="0" step="0.5" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="i_prev_demand">Previous Demand (tickets)</label>
+              <input class="input" type="number" id="i_prev_demand" value="40" min="0" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="i_distance_km">Distance (km)</label>
+              <input class="input" type="number" id="i_distance_km" value="120" min="1" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="i_traffic_index">Traffic Index (0–1)</label>
+              <input class="input" type="number" id="i_traffic_index" value="0.3" min="0" max="1" step="0.01" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="i_weather_index">Weather Index (0–1)</label>
+              <input class="input" type="number" id="i_weather_index" value="0.2" min="0" max="1" step="0.01" />
+            </div>
+            <label class="toggle-check" style="margin-bottom:16px;">
+              <input type="checkbox" id="i_is_holiday" />
+              <span class="toggle-check__track"></span>
+              <span>Is Holiday</span>
+            </label>
+            <div class="field-group">
+              <label class="field-label" for="i_extra_context">Additional Context (optional)</label>
+              <textarea class="input" id="i_extra_context" rows="2"
+                placeholder="e.g. peak season, new competitor on route, road works…"
+                style="resize:vertical;"></textarea>
+            </div>
+
+            <button class="btn btn--primary btn--wide" id="insightBtn" style="margin-top:8px;">
+              <svg viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;margin-right:6px;">
+                <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zm4.657 2.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zm3 6v-1h4v1a2 2 0 11-4 0zm4-2a4 4 0 10-4 0h4z"/>
+              </svg>
+              Generate Insight
+            </button>
+          </div>
+
+          <!-- RIGHT: KPI evidence + Qwen narrative -->
+          <div style="display:flex;flex-direction:column;gap:20px;">
+
+            <!-- KPI cards (populated by JS) -->
+            <div id="insightKpiStrip" class="kpi-strip" style="display:none;"></div>
+
+            <!-- Scenario cards -->
+            <div id="insightScenarios" style="display:none;"></div>
+
+            <!-- Flags -->
+            <div id="insightFlags" style="display:none;"></div>
+
+            <!-- Qwen narrative card -->
+            <div class="card" id="insightNarrativeCard" style="display:none;">
+              <div class="card__header">
+                <h2 class="card__title" id="insightNarrativeTitle">Business Intelligence Briefing</h2>
+                <span id="insightSourceBadge" class="badge badge--idle">—</span>
+              </div>
+              <div id="insightNarrative" class="insight-narrative"></div>
+            </div>
+
+            <!-- Placeholder when nothing has run yet -->
+            <div class="card" id="insightPlaceholder">
+              <div style="text-align:center;padding:48px 24px;color:var(--text-muted);">
+                <svg viewBox="0 0 20 20" fill="currentColor" style="width:40px;height:40px;margin:0 auto 16px;display:block;opacity:.35;">
+                  <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zm4.657 2.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zm3 6v-1h4v1a2 2 0 11-4 0zm4-2a4 4 0 10-4 0h4z"/>
+                </svg>
+                <p style="font-size:.9rem;">Fill in the route parameters and click<br><strong>Generate Insight</strong> to get started.</p>
+                <p style="font-size:.8rem;margin-top:8px;">Gemini will combine the demand forecast, ETA prediction, and scenario analysis into a management briefing.</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Toast notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+      (function () {
+        const s = document.createElement('script');
+        s.src = window.__TEGUZH_SCRIPT__ || '/assets/app.js';
+        document.body.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>

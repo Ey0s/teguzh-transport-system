@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Archives
+*.zip
+*.ZIP
+
+# Generated output and caches
+.expo/
+dist/
+build/
+web-build/
+coverage/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+*.py[cod]
+/teguaz-ai-module/app/ml/saved_models/*.pkl
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local machine and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
