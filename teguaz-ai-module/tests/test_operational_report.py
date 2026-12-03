@@ -26,12 +26,20 @@ class OperationalReportTests(IsolatedAsyncioTestCase):
                 "bookings": 18,
                 "revenue": 9000,
             }],
-            "monthly_trend": [{
-                "month": "2026-03",
-                "trips": 5,
-                "bookings": 12,
-                "revenue": 5000,
-            }],
+            "monthly_trend": [
+                {
+                    "month": "2026-03",
+                    "trips": 5,
+                    "bookings": 12,
+                    "revenue": 5000,
+                },
+                {
+                    "month": "2026-04",
+                    "trips": 7,
+                    "bookings": 18,
+                    "revenue": 7500,
+                },
+            ],
             "booking_status": [{"status": "CONFIRMED", "count": 30}],
         })
 
@@ -59,3 +67,5 @@ class OperationalReportTests(IsolatedAsyncioTestCase):
         self.assertEqual(result.source, "structured")
         self.assertIn("12 trips and 30 bookings", result.insight)
         self.assertIn("12,500.00 ETB", result.insight)
+        self.assertIn("increased by 2,500.00 ETB", result.insight)
+        self.assertIn("6 more bookings", result.insight)

@@ -64,14 +64,14 @@ export const userRepository = {
 
   async findStaffByCompany(companyId, client = pool) {
     const { rows } = await client.query(`
-      SELECT u.id, u.full_name, u.email, u.phone, u.role, u.status, u.company_id,
+      SELECT u.id, u.full_name, u.email, u.phone, u.role, u.status,
              u.force_password_change, u.created_at,
+             COALESCE(u.company_id, d.company_id) AS company_id,
              d.id AS driver_id, d.license_number, d.license_expiry, d.status AS driver_status
       FROM users u
       LEFT JOIN drivers d ON d.user_id = u.id
       WHERE (u.company_id = $1 OR d.company_id = $1)
         AND u.role IN ('COMPANY_ADMIN', 'INSPECTOR', 'DRIVER')
-        AND u.status != 'SUSPENDED'
       ORDER BY u.role, u.full_name
     `, [companyId]);
     return rows;
@@ -79,15 +79,29 @@ export const userRepository = {
 
   async findStaffByIdForCompany(id, companyId, client = pool) {
     const { rows } = await client.query(`
-      SELECT u.id, u.role
+      SELECT u.id, u.role, u.status, COALESCE(u.company_id, d.company_id) AS company_id
       FROM users u
       LEFT JOIN drivers d ON d.user_id = u.id
       WHERE u.id = $1
         AND (u.company_id = $2 OR d.company_id = $2)
         AND u.role IN ('COMPANY_ADMIN', 'INSPECTOR', 'DRIVER')
-        AND u.status != 'SUSPENDED'
       LIMIT 1
+      FOR UPDATE OF u
     `, [id, companyId]);
+    return rows[0] || null;
+  },
+
+  async updateStaffStatus(id, companyId, status, client = pool) {
+    const { rows } = await client.query(`
+      UPDATE users u
+      SET status = $3, updated_at = CURRENT_TIMESTAMP
+      WHERE u.id = $1
+        AND (u.company_id = $2 OR EXISTS (
+          SELECT 1 FROM drivers d WHERE d.user_id = u.id AND d.company_id = $2
+        ))
+        AND u.role IN ('COMPANY_ADMIN', 'INSPECTOR', 'DRIVER')
+      RETURNING u.id, u.full_name, u.role, u.status, u.company_id
+    `, [id, companyId, status]);
     return rows[0] || null;
   },
 

@@ -22,8 +22,9 @@ export const bookingsApi = {
     };
   },
 
-  getMyBookings: async () => {
-    const res = await api.get('/bookings/my-bookings');
+  getMyBookings: async ({ page = 1, limit = 20 } = {}) => {
+    const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+    const res = await api.get(`/bookings/my-bookings?${query}`);
     const list = res.data?.bookings || res.bookings || res.data || [];
     return {
       ...res,

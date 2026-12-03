@@ -31,13 +31,13 @@
 
 .ticketCard {
   display: flex;
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #FFFFFF;
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-md);
   position: relative;
-  background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+  background: linear-gradient(135deg, #FFFFFF 0%, #F2F7F2 100%);
 }
 
 @media (max-width: 640px) {
@@ -154,7 +154,7 @@
 /* Stub */
 .ticketStub {
   width: 150px;
-  background: rgba(30, 41, 59, 0.5);
+  background: #EDF3EE;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -164,7 +164,7 @@
 @media (max-width: 640px) {
   .ticketStub {
     width: 100%;
-    border-top: 2px dashed rgba(255, 255, 255, 0.15);
+    border-top: 2px dashed var(--border-strong);
   }
 }
 
@@ -174,7 +174,7 @@
   bottom: 0;
   left: 0;
   width: 1px;
-  border-left: 2px dashed rgba(255, 255, 255, 0.15);
+  border-left: 2px dashed var(--border-strong);
 }
 
 @media (max-width: 640px) {
@@ -272,7 +272,7 @@
   padding: var(--space-4);
   background: #ffffff;
   border-radius: var(--radius-lg);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-lg);
 }
 
 .ticketCode {

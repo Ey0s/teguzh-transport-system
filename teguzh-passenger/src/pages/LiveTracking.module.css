@@ -20,14 +20,14 @@
   font-weight: 600;
   padding: 6px 14px;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(23, 55, 45, 0.04);
   border: 1px solid var(--border-subtle);
   transition: all var(--transition-fast);
 }
 
 .backBtn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(23, 55, 45, 0.07);
 }
 
 .headerInfo {
@@ -337,7 +337,7 @@
 }
 
 .stopNext .stopName {
-  color: var(--amber-light);
+  color: var(--amber-dark);
   font-weight: 700;
 }
 
@@ -359,7 +359,7 @@
 }
 
 .tripSelect {
-  background: rgba(15, 23, 42, 0.8);
+  background: #FFFFFF;
   border: 1px solid var(--border-default);
   color: var(--text-primary);
   font-size: var(--text-xs);
@@ -416,7 +416,7 @@
 }
 
 .noTripsCard {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(23, 55, 45, 0.03);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
   padding: var(--space-8);

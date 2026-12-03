@@ -28,7 +28,9 @@ async function callAI(path, { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const url = `${env.aiModuleUrl}${path}`;
+    const baseUrl = new URL(env.aiModuleUrl);
+    if (baseUrl.hostname === 'localhost') baseUrl.hostname = '127.0.0.1';
+    const url = `${baseUrl.toString().replace(/\/$/, '')}${path}`;
     const headers = { 'Content-Type': 'application/json' };
     if (env.aiModuleApiKey) headers['X-API-Key'] = env.aiModuleApiKey;
     const options = {
@@ -54,7 +56,11 @@ async function callAI(path, { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_
       throw new AppError(`AI module request timed out after ${timeoutMs / 1000}s.`, 504);
     }
     if (err instanceof AppError) throw err;
-    throw new AppError(`AI module unreachable: ${err.message}`, 502);
+    const networkCause = err.cause;
+    const networkDetails = networkCause?.code
+      ? `${networkCause.code}: ${networkCause.message}`
+      : err.message;
+    throw new AppError(`AI module unreachable: ${networkDetails}`, 502);
   } finally {
     clearTimeout(timer);
   }

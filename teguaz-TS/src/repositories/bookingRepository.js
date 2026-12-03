@@ -86,7 +86,9 @@ export const bookingRepository = {
     const sql = `
             SELECT b.id, b.passenger_id, b.trip_id, b.seat_number,
               COALESCE((SELECT json_agg(bs.seat_number ORDER BY bs.seat_number) FROM booking_seats bs WHERE bs.booking_id = b.id), json_build_array(b.seat_number)) AS seat_numbers,
-              b.booking_status, b.booking_date, b.total_price, b.created_at,
+               b.booking_status, b.booking_date, b.booking_reference, b.total_price, b.created_at,
+               (SELECT tk.ticket_number FROM tickets tk WHERE tk.booking_id = b.id LIMIT 1) AS ticket_number,
+               (SELECT tk.status FROM tickets tk WHERE tk.booking_id = b.id LIMIT 1) AS ticket_status,
               (SELECT pay.payment_method FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS payment_method,
               (SELECT pay.payment_status FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS payment_status,
               (SELECT pay.transaction_reference FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS transaction_reference,

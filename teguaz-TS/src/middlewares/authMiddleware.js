@@ -1,11 +1,13 @@
 import { verifyToken } from '../utils/security.js';
 import { AppError } from '../utils/AppError.js';
+import { userRepository } from '../repositories/userRepository.js';
+import { companyRepository } from '../repositories/companyRepository.js';
 
 /**
  * Authentication Gate Middleware.
  * Decrypts JWT and binds user profile context claims to active requests.
  */
-export const authenticateToken = (req, res, next) => {
+export const authenticateToken = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
     
@@ -18,13 +20,25 @@ export const authenticateToken = (req, res, next) => {
 
     // 2. Decrypt token securely (utilizes verifyToken utility to parse/catch expirations)
     const decodedClaims = verifyToken(token);
+    const user = await userRepository.findById(decodedClaims.id);
+    if (!user || user.status !== 'ACTIVE') {
+      throw new AppError('This account is suspended or no longer active.', 403);
+    }
+
+    const companyId = decodedClaims.companyId ?? user.company_id ?? null;
+    if (companyId && ['COMPANY_ADMIN', 'DRIVER', 'INSPECTOR'].includes(user.role)) {
+      const company = await companyRepository.findById(companyId);
+      if (!company || company.status !== 'ACTIVE') {
+        throw new AppError('Company access is suspended or awaiting approval.', 403);
+      }
+    }
 
     // 3. Hydrate request context for downstream services/controllers
     req.user = {
-      id: decodedClaims.id,
-      role: decodedClaims.role,
+      id: user.id,
+      role: user.role,
       passengerId: decodedClaims.passengerId ?? null, // Null if user is staff/admin
-      companyId: decodedClaims.companyId ?? null,
+      companyId,
       driverId: decodedClaims.driverId ?? null,
     };
 

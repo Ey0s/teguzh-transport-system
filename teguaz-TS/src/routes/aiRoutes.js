@@ -9,8 +9,10 @@
  *     POST /api/v1/ai/demand       — demand forecast
  *     POST /api/v1/ai/eta          — ETA prediction
  *
- *   COMPANY_ADMIN + SUPER_ADMIN:
+ *   COMPANY_ADMIN:
  *     POST /api/v1/ai/insights     — Gemini BI briefing (KPIs + scenarios + narrative)
+ *
+ *   COMPANY_ADMIN + SUPER_ADMIN:
  *     GET  /api/v1/ai/models/status — are ML models trained?
  *     GET  /api/v1/ai/models/metrics — training metrics
  *     GET  /api/v1/ai/health        — AI module + Gemini readiness
@@ -36,6 +38,42 @@ function isISODate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function structuredOperationalInsight(report) {
+  const summary = report.summary || {};
+  const lines = [
+    `FACT: The database records ${Number(summary.trips || 0)} trips and ${Number(summary.bookings || 0)} bookings for this period.`,
+    `FACT: Paid revenue is ${Number(summary.revenue || 0).toLocaleString()} ETB from ${Number(summary.seats_sold || 0)} seats; occupancy is ${summary.occupancy_pct == null ? 'not available' : `${Number(summary.occupancy_pct).toFixed(1)}%`}.`,
+  ];
+
+  const months = report.monthly_trend || [];
+  if (months.length > 1) {
+    const first = months[0];
+    const latest = months[months.length - 1];
+    const revenueChange = Number(latest.revenue || 0) - Number(first.revenue || 0);
+    const bookingChange = Number(latest.bookings || 0) - Number(first.bookings || 0);
+    const direction = revenueChange > 0 ? 'increased' : revenueChange < 0 ? 'decreased' : 'was unchanged';
+    const bookingDirection = bookingChange > 0 ? 'more' : bookingChange < 0 ? 'fewer' : 'the same number of';
+    lines.push(
+      `ANALYSIS: From ${first.month} to ${latest.month}, monthly paid revenue ${direction} by ${Math.abs(revenueChange).toLocaleString()} ETB, with ${Math.abs(bookingChange)} ${bookingDirection} bookings.`,
+    );
+  } else {
+    lines.push('ANALYSIS: There are not enough monthly data points to compare performance over time.');
+  }
+
+  if (report.by_route?.length) {
+    const route = report.by_route[0];
+    lines.push(`ANALYSIS: ${route.origin} to ${route.destination} is the highest-revenue listed route, with ${route.bookings} bookings and ${Number(route.revenue || 0).toLocaleString()} ETB.`);
+  }
+
+  if (Number(summary.cancelled_trips || 0) > 0) {
+    lines.push(`RECOMMENDATION: Review the ${summary.cancelled_trips} cancelled trips by route and schedule before making capacity changes.`);
+  } else {
+    lines.push('RECOMMENDATION: Compare route-level seat sales and monthly results when setting upcoming schedules; these aggregates do not identify the causes of performance changes.');
+  }
+
+  return lines.join('\n\n');
 }
 
 // All AI routes require authentication
@@ -123,7 +161,7 @@ router.post('/eta', async (req, res, next) => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════
-//  Business Intelligence — COMPANY_ADMIN and SUPER_ADMIN only
+//  Business Intelligence — COMPANY_ADMIN only
 // ═══════════════════════════════════════════════════════════════════════
 
 /**
@@ -136,7 +174,7 @@ router.post('/eta', async (req, res, next) => {
  * business-language narrative (FACT / ANALYSIS / RECOMMENDATION format).
  */
 router.post('/insights',
-  authorizeRoles('COMPANY_ADMIN', 'SUPER_ADMIN'),
+  authorizeRoles('COMPANY_ADMIN'),
   async (req, res, next) => {
     try {
       const {
@@ -191,13 +229,24 @@ router.post('/operational-report',
 
       const period = { from: from || null, to: to || null };
       const report = await analyticsService.operationalReport(req.user, { ...period, company_id });
-      const generated = await aiService.generateOperationalReport({
-        ...period,
-        summary: report.summary,
-        by_route: report.by_route,
-        monthly_trend: report.monthly_trend,
-        booking_status: report.booking_status,
-      });
+      let generated;
+      try {
+        generated = await aiService.generateOperationalReport({
+          ...period,
+          summary: report.summary,
+          by_route: report.by_route,
+          monthly_trend: report.monthly_trend,
+          booking_status: report.booking_status,
+        });
+      } catch (error) {
+        console.warn('AI operational analysis unavailable; returning database-backed structured analysis:', error.message);
+        generated = {
+          insight: structuredOperationalInsight(report),
+          gemini_available: false,
+          source: 'structured',
+          ai_error: 'AI analysis service unavailable; showing structured database analysis.',
+        };
+      }
 
       res.status(200).json({
         status: 'success',

@@ -53,7 +53,7 @@ export const env = {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
-  aiModuleUrl:  process.env.AI_MODULE_URL || 'http://localhost:8001',
+  aiModuleUrl:  process.env.AI_MODULE_URL || 'http://127.0.0.1:8001',
   aiModuleApiKey: process.env.AI_MODULE_API_KEY || '',
   chapa: {
     secretKey: process.env.CHAPA_SECRET_KEY || '',

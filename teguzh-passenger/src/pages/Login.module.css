@@ -136,7 +136,7 @@
 
 .passwordToggle:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(23, 55, 45, 0.05);
 }
 
 .submitBtn {

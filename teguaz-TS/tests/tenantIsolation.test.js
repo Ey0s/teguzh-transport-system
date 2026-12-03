@@ -97,15 +97,21 @@ test('Tenant Isolation: Cross-company access is strictly denied across all admin
   const ticketBId = ticketB.rows[0].id;
   const ticketBQr = ticketB.rows[0].qr_code;
 
-  // Support request for a user in Company B
+  // Support request attached to a Company B booking
   const supportB = await pool.query(
-    `INSERT INTO support_requests (user_id, subject, description, status)
-     VALUES ($1, 'Help B', 'Ticket issue', 'OPEN') RETURNING id`,
-    [passengerUserId]
+    `INSERT INTO support_requests (user_id, booking_id, subject, description, status)
+     VALUES ($1, $2, 'Help B', 'Ticket issue', 'OPEN') RETURNING id`,
+    [passengerUserId, bookingBId]
   );
   const supportBId = supportB.rows[0].id;
-  // Link passenger user to Company B for support test
-  await pool.query('UPDATE users SET company_id = $1 WHERE id = $2', [companyBId, passengerUserId]);
+  const systemSupport = await pool.query(
+    `INSERT INTO support_requests (user_id, booking_id, subject, description, status)
+     VALUES ($1, $2, 'Refund requires review', 'System refund escalation', 'OPEN') RETURNING id`,
+    [passengerUserId, bookingBId]
+  );
+  const systemSupportId = systemSupport.rows[0].id;
+  // A booking's operator must take precedence over a user-level company link.
+  await pool.query('UPDATE users SET company_id = $1 WHERE id = $2', [companyAId, passengerUserId]);
 
   try {
     // 1. Company A cannot deactivate Company B's bus
@@ -165,6 +171,15 @@ test('Tenant Isolation: Cross-company access is strictly denied across all admin
         return true;
       }
     );
+    const companyBSupport = await supportService.list(adminBUser);
+    const companyASupport = await supportService.list(adminAUser);
+    assert.ok(companyBSupport.some((request) => request.id === supportBId), 'Booking operator can see its passenger support case');
+    assert.ok(companyBSupport.some((request) => request.id === systemSupportId), 'Booking operator can see system refund escalations');
+    assert.ok(!companyASupport.some((request) => request.id === supportBId), 'Other companies cannot see booking-linked support cases');
+    const passengerSupport = await supportService.list({ id: passengerUserId, role: 'PASSENGER' });
+    assert.ok(!passengerSupport.some((request) => request.id === systemSupportId), 'Passengers do not see automated refund escalations');
+    const resolvedSupport = await supportService.updateStatus(supportBId, 'IN_PROGRESS', adminBUser);
+    assert.equal(resolvedSupport.status, 'IN_PROGRESS');
 
     // 6. Company A admin analytics only scopes Company A
     const analyticsReport = await analyticsService.summary(adminAUser, { company_id: companyBId });
@@ -186,6 +201,7 @@ test('Tenant Isolation: Cross-company access is strictly denied across all admin
     assert.equal(superBooking.id, bookingBId, 'Super Admin can access any tenant booking');
   } finally {
     await pool.query('UPDATE users SET company_id = $1 WHERE id = $2', [passengerOriginalCompanyId, passengerUserId]);
+    await pool.query('DELETE FROM support_requests WHERE id = $1', [systemSupportId]);
     await pool.query('DELETE FROM support_requests WHERE id = $1', [supportBId]);
     await pool.query('DELETE FROM tickets WHERE id = $1', [ticketBId]);
     await pool.query('DELETE FROM bookings WHERE id = $1', [bookingBId]);

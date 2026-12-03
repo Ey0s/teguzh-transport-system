@@ -5,7 +5,7 @@
   right: 0;
   height: 72px;
   z-index: var(--z-sticky);
-  background: rgba(11, 15, 26, 0.8);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
@@ -13,7 +13,7 @@
 }
 
 .navbar.scrolled {
-  background: rgba(11, 15, 26, 0.95);
+  background: rgba(255, 255, 255, 0.98);
   box-shadow: var(--shadow-lg);
 }
 
@@ -85,7 +85,7 @@
 
 .navLink:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(23, 55, 45, 0.05);
 }
 
 .navLink.active {
@@ -133,7 +133,7 @@
 
 .notifBtn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(23, 55, 45, 0.05);
 }
 
 .notifBadge {
@@ -168,7 +168,7 @@
 }
 
 .userBtn:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(23, 55, 45, 0.05);
 }
 
 .userAvatar {
@@ -223,7 +223,7 @@
 
 .dropdownItem:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(23, 55, 45, 0.05);
 }
 
 .dropdownDivider {

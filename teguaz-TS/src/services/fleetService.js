@@ -147,6 +147,29 @@ export const fleetService = {
     return { id: userId, role: staff.role };
   },
 
+  async updateStaffStatus({ userId, companyId, status }) {
+    if (!['ACTIVE', 'SUSPENDED'].includes(status)) {
+      throw new AppError('Staff status must be ACTIVE or SUSPENDED.', 400);
+    }
+    return transaction(async (client) => {
+      const staff = await userRepository.findStaffByIdForCompany(userId, companyId, client);
+      if (!staff) throw new AppError('Staff member was not found in your company.', 404);
+      const updated = await userRepository.updateStaffStatus(userId, companyId, status, client);
+      if (!updated) throw new AppError('Staff member was not found in your company.', 404);
+      await client.query(
+        `INSERT INTO admin_audit_log (target_user_id, action, metadata)
+         VALUES ($1, $2, $3::jsonb)`,
+        [userId, `STAFF_${status}`, JSON.stringify({
+          company_id: companyId,
+          role: staff.role,
+          previous_status: staff.status,
+          new_status: status,
+        })],
+      );
+      return updated;
+    });
+  },
+
   async updateBusStatus(id, status, requesterCompanyId, isSuperAdmin = false) {
     const bus = await busRepository.findById(id);
     if (!bus) throw new AppError('Bus asset not found.', 404);

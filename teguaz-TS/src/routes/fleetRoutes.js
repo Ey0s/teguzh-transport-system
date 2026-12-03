@@ -41,6 +41,10 @@ router.post('/staff/:id/reset-password',
   authorizeRoles('COMPANY_ADMIN', 'SUPER_ADMIN'),
   fleetController.resetStaffPassword);
 
+router.patch('/staff/:id/status',
+  authorizeRoles('COMPANY_ADMIN', 'SUPER_ADMIN'),
+  fleetController.updateStaffStatus);
+
 // ── Staff (COMPANY_ADMIN / INSPECTOR onboarding) ───────────────────────
 // SUPER_ADMIN can onboard staff for any company.
 // COMPANY_ADMIN can onboard staff for their own company only.

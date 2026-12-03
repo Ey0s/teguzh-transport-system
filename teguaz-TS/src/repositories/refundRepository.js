@@ -56,6 +56,16 @@ export const refundRepository = {
     return rows[0] || null;
   },
   async createEscalation(refundId, client = pool) {
-    await client.query(`INSERT INTO support_requests (user_id, subject, description) SELECT p.user_id, 'Refund requires review', CONCAT('Refund ', r.id, ' for booking ', r.booking_id, ' remains unresolved after ', r.attempt_count, ' attempts.') FROM refunds r JOIN bookings b ON b.id = r.booking_id JOIN passengers p ON p.id = b.passenger_id WHERE r.id = $1`, [refundId]);
+    await client.query(`
+      INSERT INTO support_requests (user_id, booking_id, refund_id, subject, description)
+      SELECT p.user_id, r.booking_id, r.id, 'Refund requires review',
+             CONCAT('Refund ', r.id, ' for booking ', r.booking_id,
+                    ' remains unresolved after ', r.attempt_count, ' attempts.')
+      FROM refunds r
+      JOIN bookings b ON b.id = r.booking_id
+      JOIN passengers p ON p.id = b.passenger_id
+      WHERE r.id = $1
+      ON CONFLICT (refund_id) WHERE refund_id IS NOT NULL DO NOTHING
+    `, [refundId]);
   },
 };

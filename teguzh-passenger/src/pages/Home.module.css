@@ -39,9 +39,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.3);
-  color: var(--amber-light);
+  background: rgba(22, 129, 102, 0.08);
+  border: 1px solid rgba(22, 129, 102, 0.18);
+  color: var(--teal-dark);
   padding: 6px 16px;
   border-radius: var(--radius-full);
   font-size: var(--text-xs);
@@ -69,7 +69,7 @@
 }
 
 .heroTitleGradient {
-  background: linear-gradient(135deg, #F59E0B 0%, #FBBF24 50%, #14B8A6 100%);
+  background: linear-gradient(135deg, #145D4B 0%, #168166 58%, #D99132 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -93,10 +93,10 @@
   width: 100%;
   max-width: 1000px;
   padding: var(--space-6);
-  background: rgba(17, 24, 39, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-2xl);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(245, 158, 11, 0.05);
+  box-shadow: 0 16px 40px rgba(23, 55, 45, 0.1);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -146,7 +146,7 @@
   height: 48px;
   font-size: var(--text-sm);
   font-weight: 500;
-  background: rgba(31, 41, 55, 0.7);
+  background: #F8FAF8;
 }
 
 .searchSubmitBtn {
@@ -250,7 +250,7 @@
 .routeCard:hover {
   transform: translateY(-3px);
   border-color: rgba(245, 158, 11, 0.4);
-  box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+  box-shadow: var(--shadow-md);
 }
 
 .routeCities {
@@ -293,7 +293,7 @@
 /* Features */
 .featuresSection {
   padding: var(--space-12) 0;
-  background: rgba(255, 255, 255, 0.01);
+  background: rgba(22, 129, 102, 0.025);
   border-top: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -334,15 +334,15 @@
 }
 
 .tealGlow {
-  background: rgba(13, 148, 136, 0.15);
-  color: var(--teal-light);
-  border: 1px solid rgba(13, 148, 136, 0.3);
+  background: rgba(22, 129, 102, 0.09);
+  color: var(--teal-dark);
+  border: 1px solid rgba(22, 129, 102, 0.2);
 }
 
 .amberGlow {
-  background: rgba(245, 158, 11, 0.15);
-  color: var(--amber-light);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: rgba(217, 145, 50, 0.1);
+  color: var(--amber-dark);
+  border: 1px solid rgba(217, 145, 50, 0.24);
 }
 
 .purpleGlow {

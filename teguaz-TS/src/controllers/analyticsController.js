@@ -47,6 +47,15 @@ export const analyticsController = {
     }
   },
 
+  async operationalReport(req, res, next) {
+    try {
+      const report = await analyticsService.operationalReport(req.user, req.query);
+      res.status(200).json({ status: 'success', data: report });
+    } catch (error) {
+      next(error);
+    }
+  },
+
   async auditLogs(req, res, next) {
     try {
       const { page = 1, limit = 50, action } = req.query;

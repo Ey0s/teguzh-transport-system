@@ -7,6 +7,7 @@ const router = express.Router();
 const adminRoles = authorizeRoles('ADMIN', 'SUPER_ADMIN', 'COMPANY_ADMIN');
 
 router.get('/', authenticateToken, adminRoles, analyticsController.summary);
+router.get('/operational-report', authenticateToken, adminRoles, analyticsController.operationalReport);
 router.get('/csv', authenticateToken, adminRoles, analyticsController.csv);
 
 // Super Admin platform governance endpoints

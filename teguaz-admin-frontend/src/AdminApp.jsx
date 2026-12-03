@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowRight, Building2, BusFront, CalendarDays, CheckCircle2, ClipboardList, LogOut, Menu, Plus, QrCode, Route, ShieldCheck, Sparkles, UserPlus, Users } from 'lucide-react';
-import { AIReport } from './AIReport.jsx';
+import { Activity, ArrowRight, Building2, BusFront, CalendarDays, CheckCircle2, ClipboardList, LifeBuoy, LogOut, Menu, Plus, QrCode, Route, ShieldCheck, Sparkles, UserPlus, Users } from 'lucide-react';
+import { AIReport, OverviewCharts } from './AIReport.jsx';
+import { countOpenSupportCases, SupportInbox } from './SupportInbox.jsx';
 import { Tracking } from './Tracking.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
@@ -41,7 +42,7 @@ function Shell({ user, tabs, active, setActive, notice, children, onLogout }) {
     <aside className={`admin-sidebar ${menuOpen ? 'open' : ''}`}>
       <div className="admin-brand dark"><BusFront size={20} /> TEGUZH</div>
       <p className="console-label">{user.role === 'SUPER_ADMIN' ? 'Platform governance' : 'Company operations'}</p>
-      <nav className="tab-nav">{tabs.map(([id, Icon, label]) => <button key={id} className={active === id ? 'active' : ''} onClick={() => { setActive(id); closeMenu(); }}><Icon size={18} /><span>{label}</span></button>)}</nav>
+      <nav className="tab-nav">{tabs.map(([id, Icon, label, badgeCount]) => <button key={id} className={active === id ? 'active' : ''} aria-label={badgeCount ? `${label}, ${badgeCount} active cases` : label} onClick={() => { setActive(id); closeMenu(); }}><Icon size={18} /><span>{label}</span>{badgeCount > 0 && <span className="nav-badge" aria-hidden="true">{badgeCount > 99 ? '99+' : badgeCount}</span>}</button>)}</nav>
       <div className="admin-sidebar-bottom">
         <div className="admin-user"><div className="admin-avatar">{user.full_name?.split(' ').map((part) => part[0]).slice(0, 2).join('')}</div><div><strong>{user.full_name}</strong><small>{user.role}</small></div></div>
         <button className="signout" onClick={onLogout}><LogOut size={16} /> Sign out</button>
@@ -58,23 +59,235 @@ function Shell({ user, tabs, active, setActive, notice, children, onLogout }) {
   </main>;
 }
 
-function SuperAdmin({ user, onLogout }) { const tabs = [['overview', Activity, 'Overview'], ['companies', Building2, 'Companies & access'], ['staff', UserPlus, 'Staff'], ['tracking', MapPinIcon, 'Live tracking'], ['routes', Route, 'Routes'], ['schedules', CalendarDays, 'Schedules'], ['trips', BusFront, 'Trip dispatch'], ['bookings', ClipboardList, 'Bookings'], ['scan', QrCode, 'Ticket scan'], ['analytics', Sparkles, 'System analytics'], ['insights', Sparkles, 'AI insights'], ['ai-report', Sparkles, 'AI reports']]; const [active, setActive] = useState('overview'); const [notice, setNotice] = useState(null); const [companies, setCompanies] = useState([]); const [data, setData] = useState({ routes: [], schedules: [], trips: [], buses: [], drivers: [], staff: [], bookings: [] }); const [loading, setLoading] = useState(false); const [companyId, setCompanyId] = useState(''); const [companyForm, setCompanyForm] = useState({ company_name: '', email: '', phone: '', address: '', license_number: '', license_document: '' }); const [adminForm, setAdminForm] = useState({ company_id: '', full_name: '', email: '', phone: '', password: '' });
-  async function load() { const [companiesPayload, routes, schedules, trips, bookings] = await Promise.all([api('/companies'), api('/routes'), api('/schedules'), api('/trips'), api('/bookings')]); const nextCompanies = companiesPayload.data?.companies || []; const fleet = await Promise.all(nextCompanies.filter((company) => company.status === 'ACTIVE').map(async (company) => { const query = `?company_id=${encodeURIComponent(company.id)}`; const [buses, drivers, staff] = await Promise.all([api(`/fleet/buses${query}`), api(`/fleet/drivers${query}`), api(`/fleet/staff${query}`)]); return { buses: buses.data?.buses || [], drivers: drivers.data?.drivers || [], staff: staff.data?.staff || [] }; })); setCompanies(nextCompanies); setData({ routes: routes.data?.routes || [], schedules: schedules.data?.schedules || [], trips: trips.data?.trips || [], buses: fleet.flatMap((item) => item.buses), drivers: fleet.flatMap((item) => item.drivers), staff: fleet.flatMap((item) => item.staff), bookings: bookings.data?.bookings || [] }); }
-  useEffect(() => { load().catch((error) => setNotice({ message: error.message })); }, []);
-  async function action(path, body, message, method = 'POST') { setLoading(true); try { const payload = await api(path, { method, body: JSON.stringify(body) }); setNotice({ message, success: true }); await load(); return payload; } catch (error) { setNotice({ message: error.message }); return null; } finally { setLoading(false); } }
-  const content = { overview: <Overview data={data} companies={companies} />, companies: <Companies companies={companies} form={companyForm} setForm={setCompanyForm} admin={adminForm} setAdmin={setAdminForm} action={action} loading={loading} />, staff: <Staff staff={data.staff} action={action} loading={loading} companies={companies} superAdmin />, tracking: <Tracking />, routes: <Routes data={data} readOnly />, schedules: <Schedules data={data} readOnly />, trips: <Dispatch data={data} readOnly />, bookings: <Bookings bookings={data.bookings} />, scan: <Scanner />, analytics: <Reports />, insights: <AIInsights user={user} data={data} />, 'ai-report': <AIReport api={api} /> }[active];
-  return <Shell user={user} tabs={tabs} active={active} setActive={setActive} notice={notice} onLogout={onLogout}>{(active === 'tracking' || active === 'companies') && active !== 'companies' ? null : null}{content}</Shell>; }
+function SuperAdmin({ user, onLogout }) {
+  const tabs = [['overview', Activity, 'Overview'], ['companies', Building2, 'Companies & access'], ['staff', UserPlus, 'Staff'], ['tracking', MapPinIcon, 'Live tracking'], ['routes', Route, 'Routes'], ['schedules', CalendarDays, 'Schedules'], ['bookings', ClipboardList, 'Bookings'], ['scan', QrCode, 'Ticket scan'], ['analytics', Sparkles, 'System analytics'], ['ai-report', Sparkles, 'AI reports']];
+  const [active, setActive] = useState('overview');
+  const [notice, setNotice] = useState(null);
+  const [companies, setCompanies] = useState([]);
+  const [data, setData] = useState({ routes: [], schedules: [], trips: [], buses: [], drivers: [], staff: [], bookings: [] });
+  const [loading, setLoading] = useState(false);
+  const [companyForm, setCompanyForm] = useState({ company_name: '', email: '', phone: '', address: '', license_number: '', license_document: '' });
+  const [adminForm, setAdminForm] = useState({ company_id: '', full_name: '', email: '', phone: '', password: '' });
 
-function OperationsAdmin({ user, onLogout }) { const companyAdmin = user.role === 'COMPANY_ADMIN'; const tabs = companyAdmin ? [['overview', Activity, 'Company overview'], ['fleet', BusFront, 'Fleet'], ['staff', UserPlus, 'Staff'], ['routes', Route, 'Company routes'], ['schedules', CalendarDays, 'Route schedules'], ['trips', BusFront, 'Trip dispatch'], ['tracking', MapPinIcon, 'Live tracking'], ['bookings', ClipboardList, 'Bookings'], ['scan', QrCode, 'Ticket scan'], ['analytics', Sparkles, 'Company reports'], ['ai-report', Sparkles, 'AI reports']] : [['overview', Activity, 'System overview'], ['routes', Route, 'Routes'], ['schedules', CalendarDays, 'Schedules'], ['tracking', MapPinIcon, 'Live tracking'], ['bookings', ClipboardList, 'Bookings'], ['analytics', Sparkles, 'System analytics'], ['ai-report', Sparkles, 'AI reports']]; const [active, setActive] = useState('overview'); const [notice, setNotice] = useState(null); const [data, setData] = useState({ buses: [], drivers: [], staff: [], routes: [], schedules: [], trips: [], bookings: [] }); const [loading, setLoading] = useState(false); const companyId = user.company_id || user.companyId;
-  async function load() { if (companyAdmin && !companyId) throw new Error('Your account is not linked to a company. Ask a platform administrator to assign your company, then sign in again.'); const query = companyAdmin ? `?company_id=${encodeURIComponent(companyId)}` : ''; const requests = companyAdmin ? [api(`/fleet/buses${query}`), api(`/fleet/drivers${query}`), api(`/fleet/staff${query}`)] : [Promise.resolve({ data: { buses: [] } }), Promise.resolve({ data: { drivers: [] } }), Promise.resolve({ data: { staff: [] } })]; const [buses, drivers, staff, routes, schedules, trips, bookings] = await Promise.all([...requests, api('/routes'), api('/schedules'), companyAdmin ? api('/trips/operations') : api('/trips'), api(`/bookings${query}`)]); setData({ buses: buses.data?.buses || [], drivers: drivers.data?.drivers || [], staff: staff.data?.staff || [], routes: routes.data?.routes || [], schedules: schedules.data?.schedules || [], trips: trips.data?.trips || [], bookings: bookings.data?.bookings || [] }); }
-  useEffect(() => { load().catch((error) => setNotice({ message: error.message })); }, []);
-  async function action(path, body, message) { setLoading(true); try { const payload = await api(path, { method: 'POST', body: JSON.stringify(body) }); setNotice({ message, success: true }); await load(); return payload; } catch (error) { setNotice({ message: error.message }); return null; } finally { setLoading(false); } }
-  const content = { overview: <Overview data={data} />, fleet: <Fleet data={data} action={action} loading={loading} />, staff: <Staff staff={data.staff} action={action} loading={loading} />, routes: <Routes data={data} action={action} loading={loading} />, schedules: <Schedules data={data} action={action} loading={loading} />, trips: <Dispatch data={data} action={action} loading={loading} />, tracking: <Tracking />, bookings: <Bookings bookings={data.bookings} />, scan: <Scanner />, analytics: <Reports />, 'ai-report': <AIReport api={api} /> }[active];
-  return <Shell user={user} tabs={tabs} active={active} setActive={setActive} notice={notice} onLogout={onLogout}>{content}</Shell>; }
+  async function load() {
+    const [companiesPayload, routes, schedules, trips] = await Promise.all([
+      api('/companies'), api('/routes'), api('/schedules'), api('/trips'),
+    ]);
+    const nextCompanies = companiesPayload.data?.companies || [];
+    const fleet = await Promise.all(nextCompanies.map(async (company) => {
+      const query = `?company_id=${encodeURIComponent(company.id)}`;
+      const [buses, drivers, staff] = await Promise.all([
+        api(`/fleet/buses${query}`), api(`/fleet/drivers${query}`), api(`/fleet/staff${query}`),
+      ]);
+      return {
+        buses: buses.data?.buses || [],
+        drivers: drivers.data?.drivers || [],
+        staff: staff.data?.staff || [],
+      };
+    }));
+    setCompanies(nextCompanies);
+    setData({
+      routes: routes.data?.routes || [],
+      schedules: schedules.data?.schedules || [],
+      trips: trips.data?.trips || [],
+      buses: fleet.flatMap((item) => item.buses),
+      drivers: fleet.flatMap((item) => item.drivers),
+      staff: fleet.flatMap((item) => item.staff),
+      bookings: [],
+    });
+  }
 
-function Overview({ data = {}, companies = [] }) { return <><div className="welcome"><div><p className="eyebrow">Operations snapshot</p><h2>Keep the network moving.</h2><p>Use the tabs to manage governance and daily operations.</p></div><Activity size={52} /></div><div className="stat-grid"><Stat label="Companies" value={companies.length} /><Stat label="Buses" value={data.buses?.length || 0} /><Stat label="Drivers" value={data.drivers?.length || 0} /><Stat label="Trips" value={data.trips?.length || 0} /><Stat label="Bookings" value={data.bookings?.length || 0} /></div></>; }
+  useEffect(() => { load().catch((error) => setNotice({ message: error.message })); }, []);
+
+  async function action(path, body, message, method = 'POST') {
+    setLoading(true);
+    try {
+      const payload = await api(path, { method, body: JSON.stringify(body) });
+      setNotice({ message, success: true });
+      await load();
+      return payload;
+    } catch (error) {
+      setNotice({ message: error.message });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const content = {
+    overview: <Overview data={data} companies={companies} api={api} />,
+    companies: <Companies companies={companies} form={companyForm} setForm={setCompanyForm} admin={adminForm} setAdmin={setAdminForm} action={action} loading={loading} />,
+    staff: <Staff staff={data.staff} action={action} loading={loading} companies={companies} superAdmin />,
+    tracking: <Tracking />,
+    routes: <Routes data={data} readOnly />,
+    schedules: <Schedules data={data} readOnly />,
+    bookings: <Bookings bookings={data.bookings} companies={companies} superAdmin />,
+    scan: <Scanner />,
+    analytics: <Reports />,
+    'ai-report': <AIReport api={api} />,
+  }[active];
+  return <Shell user={user} tabs={tabs} active={active} setActive={setActive} notice={notice} onLogout={onLogout}>{content}</Shell>;
+}
+
+function OperationsAdmin({ user, onLogout }) {
+  const companyAdmin = user.role === 'COMPANY_ADMIN';
+  const [supportCount, setSupportCount] = useState(0);
+  const tabs = companyAdmin
+    ? [['overview', Activity, 'Company overview'], ['fleet', BusFront, 'Fleet'], ['staff', UserPlus, 'Staff'], ['support', LifeBuoy, 'Support inbox', supportCount], ['routes', Route, 'Company routes'], ['schedules', CalendarDays, 'Route schedules'], ['trips', BusFront, 'Trip dispatch'], ['tracking', MapPinIcon, 'Live tracking'], ['bookings', ClipboardList, 'Bookings'], ['scan', QrCode, 'Ticket scan'], ['analytics', Sparkles, 'Company reports'], ['insights', Sparkles, 'AI insights'], ['ai-report', Sparkles, 'AI reports']]
+    : [['overview', Activity, 'System overview'], ['routes', Route, 'Routes'], ['schedules', CalendarDays, 'Schedules'], ['tracking', MapPinIcon, 'Live tracking'], ['bookings', ClipboardList, 'Bookings'], ['analytics', Sparkles, 'System analytics'], ['ai-report', Sparkles, 'AI reports']];
+  const [active, setActive] = useState('overview');
+  const [notice, setNotice] = useState(null);
+  const [data, setData] = useState({ buses: [], drivers: [], staff: [], routes: [], schedules: [], trips: [], bookings: [] });
+  const [loading, setLoading] = useState(false);
+  const companyId = user.company_id || user.companyId;
+
+  async function load() {
+    if (companyAdmin && !companyId) throw new Error('Your account is not linked to a company. Ask a platform administrator to assign your company, then sign in again.');
+    const query = companyAdmin ? `?company_id=${encodeURIComponent(companyId)}` : '';
+    const requests = companyAdmin
+      ? [api(`/fleet/buses${query}`), api(`/fleet/drivers${query}`), api(`/fleet/staff${query}`)]
+      : [Promise.resolve({ data: { buses: [] } }), Promise.resolve({ data: { drivers: [] } }), Promise.resolve({ data: { staff: [] } })];
+    const supportCountRequest = companyAdmin
+      ? api('/support')
+        .then((payload) => setSupportCount(countOpenSupportCases(payload.data?.requests || [])))
+        .catch((error) => setNotice({ message: `Unable to load support notifications: ${error.message}` }))
+      : Promise.resolve();
+    const [buses, drivers, staff, routes, schedules, trips, bookings] = await Promise.all([
+      ...requests, api('/routes'), api('/schedules'),
+      companyAdmin ? api('/trips/operations') : api('/trips'), api(`/bookings${query}`),
+    ]);
+    setData({
+      buses: buses.data?.buses || [], drivers: drivers.data?.drivers || [], staff: staff.data?.staff || [],
+      routes: routes.data?.routes || [], schedules: schedules.data?.schedules || [],
+      trips: trips.data?.trips || [], bookings: bookings.data?.bookings || [],
+    });
+    await supportCountRequest;
+  }
+
+  useEffect(() => { load().catch((error) => setNotice({ message: error.message })); }, []);
+
+  async function action(path, body, message, method = 'POST') {
+    setLoading(true);
+    try {
+      const payload = await api(path, { method, body: JSON.stringify(body) });
+      setNotice({ message, success: true });
+      await load();
+      return payload;
+    } catch (error) {
+      setNotice({ message: error.message });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const content = {
+    overview: <Overview data={data} api={api} />,
+    fleet: <Fleet data={data} action={action} loading={loading} />,
+    staff: <Staff staff={data.staff} action={action} loading={loading} />,
+    support: <SupportInbox api={api} onCountChange={setSupportCount} />,
+    routes: <Routes data={data} action={action} loading={loading} />,
+    schedules: <Schedules data={data} action={action} loading={loading} />,
+    trips: <Dispatch data={data} action={action} loading={loading} />,
+    tracking: <Tracking />,
+    bookings: <Bookings bookings={data.bookings} />,
+    scan: <Scanner />,
+    analytics: <Reports />,
+    ...(companyAdmin ? { insights: <AIInsights data={data} /> } : {}),
+    'ai-report': <AIReport api={api} />,
+  }[active];
+  return <Shell user={user} tabs={tabs} active={active} setActive={setActive} notice={notice} onLogout={onLogout}>{content}</Shell>;
+}
+
+function reportDateRange() {
+  const to = new Date();
+  const from = new Date(to.getFullYear(), to.getMonth() - 11, 1);
+  const format = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return { from: format(from), to: format(to) };
+}
+
+function Overview({ data = {}, companies = [], api }) {
+  const [report, setReport] = useState(null);
+  const [loadingReport, setLoadingReport] = useState(true);
+  const [reportError, setReportError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const period = reportDateRange();
+    api(`/analytics/operational-report?from=${period.from}&to=${period.to}`)
+      .then((payload) => { if (active) setReport(payload.data); })
+      .catch((error) => { if (active) setReportError(error.message); })
+      .finally(() => { if (active) setLoadingReport(false); });
+    return () => { active = false; };
+  }, [api]);
+
+  const summary = report?.summary || {};
+  return <>
+    <div className="welcome">
+      <div><p className="eyebrow">Operations snapshot</p><h2>Keep the network moving.</h2><p>Platform performance and company operations, backed by live database metrics.</p></div>
+      <Activity size={52} />
+    </div>
+    <div className="stat-grid">
+      {companies.length > 0 && <Stat label="Companies" value={companies.length} />}
+      <Stat label="Buses" value={data.buses?.length || 0} />
+      <Stat label="Drivers" value={data.drivers?.length || 0} />
+      <Stat label="Trips" value={loadingReport ? '…' : Number(summary.trips || 0).toLocaleString()} />
+      <Stat label="Bookings" value={loadingReport ? '…' : Number(summary.bookings || 0).toLocaleString()} />
+      <Stat label="Occupancy" value={loadingReport ? '…' : summary.occupancy_pct == null ? '—' : `${Number(summary.occupancy_pct).toFixed(1)}%`} />
+      <Stat label="Paid revenue" value={loadingReport ? '…' : money(summary.revenue)} />
+    </div>
+    <OverviewCharts report={report} loading={loadingReport} error={reportError} />
+  </>;
+}
 function Stat({ label, value }) { return <div className="stat-card"><span><Activity size={18} /></span><strong>{value}</strong><small>{label}</small></div>; }
-function Companies({ companies, form, setForm, admin, setAdmin, action, loading }) { return <div className="admin-stack"><div className="split-layout"><section className="admin-panel"><Panel eyebrow="Governance" title="Company registry" copy="Approve operators before access is provisioned." />{companies.map((company) => <div className="data-row" key={company.id}><div><strong>{company.company_name}</strong><small>{company.license_number} · {company.email}</small></div><span className="status active">{company.status}</span>{company.status === 'PENDING' && <button className="small-action" onClick={() => action(`/companies/${company.id}/status`, { status: 'ACTIVE' }, 'Company approved.', 'PATCH')} disabled={loading}>Approve</button>}</div>)}</section><section className="admin-panel"><Panel eyebrow="Tenant creation" title="Register company" copy="Create the company and attach its business-license image." /><form className="admin-form" onSubmit={(event) => { event.preventDefault(); action('/companies', form, 'Company registered. Approve it, then provision the admin account.'); }}><Field label="Name" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} required /><Field label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /><Field label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required /><Field label="License number" value={form.license_number} onChange={(e) => setForm({ ...form, license_number: e.target.value })} required /><Field label="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /><Field label="Business license image" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => imageToDataUrl(e.target.files[0]).then((license_document) => setForm({ ...form, license_document })).catch((error) => window.alert(error.message))} required /><button className="admin-primary" disabled={loading}><Plus size={16} /> Register company</button></form></section></div><section className="admin-panel"><Panel eyebrow="Access provisioning" title="Create company admin" copy="Set the login email and temporary password. Share them securely with the company administrator." /><form className="admin-form admin-form-wide" onSubmit={(event) => { event.preventDefault(); action('/fleet/staff', { ...admin, role: 'COMPANY_ADMIN' }, 'Company admin created. Share the entered email and temporary password securely.'); }}><SelectField label="Company" value={admin.company_id} onChange={(e) => setAdmin({ ...admin, company_id: e.target.value })} required><option value="">Select company</option>{companies.map((company) => <option key={company.id} value={company.id}>{company.company_name}</option>)}</SelectField><Field label="Full name" value={admin.full_name} onChange={(e) => setAdmin({ ...admin, full_name: e.target.value })} required /><Field label="Email" type="email" value={admin.email} onChange={(e) => setAdmin({ ...admin, email: e.target.value })} required /><Field label="Phone" value={admin.phone} onChange={(e) => setAdmin({ ...admin, phone: e.target.value })} required /><Field label="Temporary password" type="password" value={admin.password} onChange={(e) => setAdmin({ ...admin, password: e.target.value })} minLength="8" required /><button className="admin-primary" disabled={loading}><UserPlus size={16} /> Create admin</button></form></section></div>; }
+function Companies({ companies, form, setForm, admin, setAdmin, action, loading }) {
+  const companyAction = (company, status) => {
+    const message = status === 'ACTIVE'
+      ? company.status === 'PENDING' ? 'Company approved.' : 'Company access restored.'
+      : 'Company suspended.';
+    action(`/companies/${company.id}/status`, { status }, message, 'PATCH');
+  };
+
+  return <div className="admin-stack">
+    <div className="split-layout">
+      <section className="admin-panel">
+        <Panel eyebrow="Governance" title="Company registry" copy="Review registrations and manage operator access." />
+        {companies.map((company) => (
+          <div className="data-row" key={company.id}>
+            <div><strong>{company.company_name}</strong><small>{company.license_number} · {company.email}</small></div>
+            <span className={`status ${company.status === 'PENDING' ? 'pending' : company.status === 'SUSPENDED' ? 'inactive' : ''}`}>{company.status}</span>
+            {company.status === 'PENDING' && <button className="small-action" onClick={() => companyAction(company, 'ACTIVE')} disabled={loading}>Approve</button>}
+            {company.status === 'ACTIVE' && <button className="small-action danger-action" onClick={() => companyAction(company, 'SUSPENDED')} disabled={loading}>Suspend</button>}
+            {company.status === 'SUSPENDED' && <button className="small-action" onClick={() => companyAction(company, 'ACTIVE')} disabled={loading}>Reactivate</button>}
+          </div>
+        ))}
+      </section>
+      <section className="admin-panel">
+        <Panel eyebrow="Tenant creation" title="Register company" copy="Create the company and attach its business-license image." />
+        <form className="admin-form" onSubmit={(event) => { event.preventDefault(); action('/companies', form, 'Company registered. Approve it, then provision the admin account.'); }}>
+          <Field label="Name" value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} required />
+          <Field label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+          <Field label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
+          <Field label="License number" value={form.license_number} onChange={(e) => setForm({ ...form, license_number: e.target.value })} required />
+          <Field label="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+          <Field label="Business license image" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => imageToDataUrl(e.target.files[0]).then((license_document) => setForm({ ...form, license_document })).catch((error) => window.alert(error.message))} required />
+          <button className="admin-primary" disabled={loading}><Plus size={16} /> Register company</button>
+        </form>
+      </section>
+    </div>
+    <section className="admin-panel">
+      <Panel eyebrow="Access provisioning" title="Create company admin" copy="Set the login email and temporary password. Share them securely with the company administrator." />
+      <form className="admin-form admin-form-wide" onSubmit={(event) => { event.preventDefault(); action('/fleet/staff', { ...admin, role: 'COMPANY_ADMIN' }, 'Company admin created. Share the entered email and temporary password securely.'); }}>
+        <SelectField label="Company" value={admin.company_id} onChange={(e) => setAdmin({ ...admin, company_id: e.target.value })} required><option value="">Select company</option>{companies.map((company) => <option key={company.id} value={company.id}>{company.company_name}</option>)}</SelectField>
+        <Field label="Full name" value={admin.full_name} onChange={(e) => setAdmin({ ...admin, full_name: e.target.value })} required />
+        <Field label="Email" type="email" value={admin.email} onChange={(e) => setAdmin({ ...admin, email: e.target.value })} required />
+        <Field label="Phone" value={admin.phone} onChange={(e) => setAdmin({ ...admin, phone: e.target.value })} required />
+        <Field label="Temporary password" type="password" value={admin.password} onChange={(e) => setAdmin({ ...admin, password: e.target.value })} minLength="8" required />
+        <button className="admin-primary" disabled={loading}><UserPlus size={16} /> Create admin</button>
+      </form>
+    </section>
+  </div>;
+}
 
 function Fleet({ data, action, loading }) { const [tab, setTab] = useState('buses'); const [form, setForm] = useState({ plate_number: '', bus_type: '', capacity: '', manufacture_year: '' }); return <div className="split-layout"><section className="admin-panel"><div className="tab-row"><button className={tab === 'buses' ? 'selected' : ''} onClick={() => setTab('buses')}>Buses</button><button className={tab === 'drivers' ? 'selected' : ''} onClick={() => setTab('drivers')}>Drivers</button></div>{(tab === 'buses' ? data.buses : data.drivers).map((item) => <div className="data-row" key={item.id}><div><strong>{tab === 'buses' ? item.plate_number : item.full_name}</strong><small>{tab === 'buses' ? `${item.bus_type} · ${item.capacity} seats` : item.license_number}</small></div><span className="status active">{item.status}</span></div>)}</section><section className="admin-panel"><Panel eyebrow="Company fleet" title="Add bus" copy="Register a vehicle under your company." /><form className="admin-form" onSubmit={(event) => { event.preventDefault(); action('/fleet/buses', { ...form, capacity: Number(form.capacity), manufacture_year: form.manufacture_year ? Number(form.manufacture_year) : null }, 'Bus added.'); }}><Field label="Plate number" value={form.plate_number} onChange={(e) => setForm({ ...form, plate_number: e.target.value })} required /><Field label="Bus type" value={form.bus_type} onChange={(e) => setForm({ ...form, bus_type: e.target.value })} required /><Field label="Capacity" type="number" value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} required /><Field label="Manufacture year" type="number" value={form.manufacture_year} onChange={(e) => setForm({ ...form, manufacture_year: e.target.value })} /><button className="admin-primary" disabled={loading}><Plus size={16} /> Add bus</button></form></section></div>; }
 function Staff({ staff = [], action, loading, companies = [], superAdmin = false }) {
@@ -96,20 +309,33 @@ function Staff({ staff = [], action, loading, companies = [], superAdmin = false
     <div className="admin-stack">
       <div className="split-layout">
         <section className="admin-panel">
-          <Panel eyebrow="Company directory" title="Staff access" copy="View registered staff details and reset a temporary password." />
+          <Panel eyebrow="Company directory" title="Staff access" copy="Review staff accounts, suspend or reactivate access, and reset temporary passwords." />
           <div className="data-list">
             {staff.length ? staff.map((member) => (
               <div className="data-row staff-data-row" key={member.id}>
                 <div>
                   <strong>{member.full_name}</strong>
                   <small>{member.role?.replace('_', ' ')}</small>
+                  {superAdmin && <small>{companies.find((company) => company.id === member.company_id)?.company_name || 'Company'}</small>}
                   <small>Email: {member.email || '--'}</small>
                   <small>Phone: {member.phone || '--'}</small>
                   {member.license_number && <small>License: {member.license_number}{member.license_expiry ? ` · expires ${fmtDate(member.license_expiry)}` : ''}</small>}
                   {member.created_at && <small>Registered: {fmtDate(member.created_at)}</small>}
                   {member.force_password_change && <small>Password change required at next login</small>}
                 </div>
-                <span className="status active">{member.driver_status || member.status}</span>
+                <span className={`status ${member.status === 'SUSPENDED' ? 'inactive' : ''}`}>{member.status || 'ACTIVE'}</span>
+                <button
+                  className={`small-action ${member.status === 'SUSPENDED' ? '' : 'danger-action'}`}
+                  onClick={() => action(
+                    `/fleet/staff/${member.id}/status`,
+                    { status: member.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED', ...(superAdmin ? { company_id: member.company_id } : {}) },
+                    `${member.full_name}'s account ${member.status === 'SUSPENDED' ? 'reactivated' : 'suspended'}.`,
+                    'PATCH',
+                  )}
+                  disabled={loading}
+                >
+                  {member.status === 'SUSPENDED' ? 'Reactivate' : 'Suspend'}
+                </button>
                 <button className="small-action" onClick={() => setResetting(member)}>Reset password</button>
               </div>
             )) : (
@@ -170,7 +396,65 @@ function Routes({ data, action, loading, readOnly = false }) { const [form, setF
 function Schedules({ data, action, loading, readOnly = false }) { const [form, setForm] = useState({ route_id: '', departure_time: '', arrival_time: '', price: '' }); async function submit(event) { event.preventDefault(); await action('/schedules', { route_id: form.route_id, departure_time: form.departure_time, arrival_time: form.arrival_time, price: Number(form.price) }, 'Reusable route schedule created.'); } return <div className={readOnly ? '' : 'split-layout'}><section className="admin-panel"><Panel eyebrow={readOnly ? 'Platform oversight' : 'Company operations'} title="Schedules" copy={readOnly ? 'Monitor reusable route timetable templates.' : 'Create reusable route timetable templates. Assign the date, bus, driver, and inspector later from Trip dispatch.'} />{data.schedules.map((item) => <div className="data-row" key={item.id}><div><strong>{item.origin} → {item.destination}</strong><small>{item.departure_time} → {item.arrival_time} · {money(item.price)}</small></div></div>)}</section>{!readOnly && <section className="admin-panel"><Panel eyebrow="Route timetable" title="Create a reusable schedule" copy="Choose only the route, departure time, arrival time, and price." /><form className="admin-form" onSubmit={submit}><SelectField label="Route" value={form.route_id} onChange={(e) => setForm({ ...form, route_id: e.target.value })} required><option value="">Select route</option>{data.routes.map((route) => <option key={route.id} value={route.id}>{route.origin} → {route.destination}</option>)}</SelectField><Field label="Departure" type="time" value={form.departure_time} onChange={(e) => setForm({ ...form, departure_time: e.target.value })} required /><Field label="Arrival" type="time" value={form.arrival_time} onChange={(e) => setForm({ ...form, arrival_time: e.target.value })} required /><Field label="Price" type="number" min="1" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required /><button className="admin-primary" disabled={loading}><CalendarDays size={16} /> Create schedule</button></form></section>}</div>; }
 function Dispatch({ data, action, loading, readOnly = false }) { const [form, setForm] = useState({ schedule_id: '', bus_id: '', driver_id: '', inspector_id: '', date: today() }); return <section className="admin-panel"><Panel eyebrow={readOnly ? 'Platform oversight' : 'Daily operations'} title={readOnly ? 'Trips' : 'Publish a trip'} copy={readOnly ? 'Monitor company trips and operational flow. Company admins dispatch their own trips.' : 'Choose the travel date, bus, driver, and inspector for this departure.'} />{readOnly ? data.trips.map((trip) => <div className="data-row" key={trip.id}><div><strong>{trip.origin} → {trip.destination}</strong><small>{trip.trip_date} · {trip.trip_status} · Driver: {trip.driver_name || '--'} · Inspector: {trip.inspector_name || '--'} · {trip.company_name || 'Company'}</small></div></div>) : <form className="admin-form admin-form-wide" onSubmit={(event) => { event.preventDefault(); action('/trips', form, 'Dated trip published.'); }}><SelectField label="Schedule" value={form.schedule_id} onChange={(e) => setForm({ ...form, schedule_id: e.target.value })} required><option value="">Select schedule</option>{data.schedules.map((item) => <option key={item.id} value={item.id}>{item.origin} → {item.destination} · {item.departure_time}–{item.arrival_time}</option>)}</SelectField><Field label="Travel date" type="date" min={today()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} required /><SelectField label="Bus number" value={form.bus_id} onChange={(e) => setForm({ ...form, bus_id: e.target.value })} required><option value="">Select bus</option>{data.buses.map((item) => <option key={item.id} value={item.id}>{item.plate_number} · {item.capacity} seats</option>)}</SelectField><SelectField label="Driver" value={form.driver_id} onChange={(e) => setForm({ ...form, driver_id: e.target.value })} required><option value="">Select available driver</option>{data.drivers.filter((item) => item.status === 'AVAILABLE').map((item) => <option key={item.id} value={item.id}>{item.full_name}</option>)}</SelectField><SelectField label="Inspector" value={form.inspector_id} onChange={(e) => setForm({ ...form, inspector_id: e.target.value })} required><option value="">Select inspector</option>{data.staff.filter((item) => item.role === 'INSPECTOR' && item.status === 'ACTIVE').map((item) => <option key={item.id} value={item.id}>{item.full_name}</option>)}</SelectField><button className="admin-primary" disabled={loading}><CalendarDays size={16} /> Publish trip</button></form>}</section>; }
 function Reports() { const [report, setReport] = useState(null); const [error, setError] = useState(''); useEffect(() => { api('/analytics').then((payload) => setReport(payload.data)).catch((reason) => setError(reason.message)); }, []); if (error) return <section className="admin-panel"><Panel eyebrow="Reports" title="Analytics unavailable" copy={error} /></section>; if (!report) return <section className="admin-panel"><Panel eyebrow="Reports" title="Loading analytics..." copy="Preparing the latest operational report." /></section>; const summary = report.summary || {}; return <section className="admin-panel"><Panel eyebrow="Reports" title="Operational analytics" copy="Revenue, bookings, occupancy, and trip performance for your authorized scope." /><div className="stat-grid"><Stat label="Trips" value={summary.trips || 0} /><Stat label="Bookings" value={summary.bookings || 0} /><Stat label="Seats sold" value={summary.seats_sold || 0} /><Stat label="Revenue" value={money(summary.revenue)} /></div></section>; }
-function Bookings({ bookings }) { return <section className="admin-panel"><Panel eyebrow="Passenger activity" title="Bookings" copy="Review reservations visible to your role." /><div className="table-wrap"><table><thead><tr><th>Passenger</th><th>Journey</th><th>Seat</th><th>Status</th><th>Amount</th></tr></thead><tbody>{bookings.map((booking) => <tr key={booking.id}><td>{booking.passenger_name || '--'}</td><td>{booking.origin || '--'} → {booking.destination || '--'}</td><td>{booking.seat_number}</td><td>{booking.booking_status}</td><td>{money(booking.total_price)}</td></tr>)}</tbody></table></div></section>; }
+function Bookings({ bookings = [], companies = [], superAdmin = false }) {
+  const [companyId, setCompanyId] = useState('');
+  const [rows, setRows] = useState(bookings);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!superAdmin) {
+      setRows(bookings);
+      return undefined;
+    }
+    let active = true;
+    const query = new URLSearchParams({ page: String(page), limit: '100' });
+    if (companyId) query.set('company_id', companyId);
+    setLoading(true);
+    setError('');
+    api(`/bookings?${query}`)
+      .then((payload) => {
+        if (!active) return;
+        setRows(payload.data?.bookings || []);
+        setPagination(payload.pagination || null);
+      })
+      .catch((reason) => { if (active) setError(reason.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [bookings, companyId, page, superAdmin]);
+
+  return <section className="admin-panel">
+    <Panel eyebrow="Passenger activity" title="Bookings" copy={superAdmin ? 'Review reservations by operator across the platform.' : 'Review reservations visible to your role.'} />
+    {superAdmin && <div className="booking-filters">
+      <SelectField label="Company" value={companyId} onChange={(event) => { setCompanyId(event.target.value); setPage(1); }}>
+        <option value="">All companies</option>
+        {companies.map((company) => <option key={company.id} value={company.id}>{company.company_name}</option>)}
+      </SelectField>
+      {pagination && <span>{Number(pagination.total || 0).toLocaleString()} bookings</span>}
+    </div>}
+    {error && <div className="admin-notice">{error}</div>}
+    {loading && <p className="muted">Loading bookings…</p>}
+    {!loading && !rows.length && <div className="empty-admin"><ClipboardList size={22} /><strong>No bookings found</strong><span>Bookings for the selected company will appear here.</span></div>}
+    {!!rows.length && <div className="table-wrap"><table>
+      <thead><tr>{superAdmin && <th>Company</th>}<th>Passenger</th><th>Journey</th><th>Seat</th><th>Status</th><th>Amount</th></tr></thead>
+      <tbody>{rows.map((booking) => <tr key={booking.id}>
+        {superAdmin && <td>{booking.company_name || companies.find((company) => company.id === booking.company_id)?.company_name || '--'}</td>}
+        <td>{booking.passenger_name || '--'}</td>
+        <td>{booking.origin || '--'} → {booking.destination || '--'}</td>
+        <td>{booking.seat_number}</td>
+        <td>{booking.booking_status}</td>
+        <td>{money(booking.total_price)}</td>
+      </tr>)}</tbody>
+    </table></div>}
+    {superAdmin && pagination?.pages > 1 && <div className="booking-pagination">
+      <button className="small-action" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1 || loading}>Previous</button>
+      <span>Page {pagination.page} of {pagination.pages}</span>
+      <button className="small-action" onClick={() => setPage((current) => Math.min(pagination.pages, current + 1))} disabled={page >= pagination.pages || loading}>Next</button>
+    </div>}
+  </section>;
+}
 function Scanner() { const [qr, setQr] = useState(''); const [notice, setNotice] = useState(null); async function submit(event) { event.preventDefault(); try { const payload = await api('/tickets/verify', { method: 'POST', body: JSON.stringify({ qr_code: qr }) }); setNotice({ message: `Ticket ${payload.data.ticket.ticket_number} verified.`, success: true }); } catch (error) { setNotice({ message: error.message }); } } return <section className="admin-panel narrow-panel"><Panel eyebrow="Boarding control" title="Verify ticket" copy="Consume a QR ticket through the backend." /><form className="admin-form" onSubmit={submit}><textarea value={qr} onChange={(e) => setQr(e.target.value)} placeholder="Paste QR payload" required /><button className="admin-primary">Verify ticket <ArrowRight size={17} /></button></form><Notice notice={notice} /></section>; }
 function MapPinIcon(props) { return <Activity {...props} />; }
 
@@ -180,7 +464,7 @@ function MapPinIcon(props) { return <Activity {...props} />; }
 
 function escHtml(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
-function AIInsights({ user, data }) {
+function AIInsights({ data }) {
   const [aiHealth, setAiHealth] = useState(null);
   const [metrics, setMetrics] = useState(null);
   const [form, setForm] = useState({ route_id: '', trip_date: today(), departure_time: '', capacity: '48', avg_ticket_price_etb: '85', previous_demand: '40', distance_km: '120', planned_duration_minutes: '180', traffic_index: '0.3', weather_index: '0.2', is_holiday: false, additional_context: '' });
@@ -193,6 +477,12 @@ function AIInsights({ user, data }) {
     api('/ai/models/metrics').then((p) => setMetrics(p.data)).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!form.route_id && data.routes.length) {
+      setForm((current) => ({ ...current, route_id: String(data.routes[0].id) }));
+    }
+  }, [data.routes, form.route_id]);
+
   async function generate(event) {
     event.preventDefault();
     setLoading(true); setError(null); setResult(null);
@@ -200,7 +490,7 @@ function AIInsights({ user, data }) {
       const payload = await api('/ai/insights', {
         method: 'POST',
         body: JSON.stringify({
-          route_id: parseInt(form.route_id) || 1,
+          route_id: Number(form.route_id),
           trip_date: form.trip_date || today(),
           departure_time: form.departure_time || undefined,
           capacity: parseFloat(form.capacity) || 48,
@@ -266,7 +556,11 @@ function AIInsights({ user, data }) {
         <section className="admin-panel">
           <Panel eyebrow="Business intelligence" title="Generate insight" copy="Enter route parameters. Gemini will combine the demand forecast, ETA prediction, and scenario analysis into a management briefing." />
           <form className="admin-form" onSubmit={generate}>
-            <label className="admin-field"><span>Route ID</span><input type="number" min="1" max="30" value={form.route_id} onChange={(e) => setForm({ ...form, route_id: e.target.value })} required /></label>
+            <SelectField label="Company route" value={form.route_id} onChange={(e) => setForm({ ...form, route_id: e.target.value })} required disabled={!data.routes.length}>
+              <option value="">Select a route</option>
+              {data.routes.map((route) => <option value={route.id} key={route.id}>{route.origin} → {route.destination}</option>)}
+            </SelectField>
+            {!data.routes.length && <p className="muted">No company routes are available for AI insights.</p>}
             <label className="admin-field"><span>Trip date</span><input type="date" value={form.trip_date} onChange={(e) => setForm({ ...form, trip_date: e.target.value })} /></label>
             <label className="admin-field"><span>Departure time</span><input type="datetime-local" value={form.departure_time} onChange={(e) => setForm({ ...form, departure_time: e.target.value })} /></label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -286,7 +580,7 @@ function AIInsights({ user, data }) {
               <input type="checkbox" checked={form.is_holiday} onChange={(e) => setForm({ ...form, is_holiday: e.target.checked })} />
               Is holiday
             </label>
-            <button className="admin-primary" disabled={loading}>
+            <button className="admin-primary" disabled={loading || !data.routes.length}>
               <Sparkles size={16} /> {loading ? 'Generating...' : 'Generate insight'}
             </button>
           </form>

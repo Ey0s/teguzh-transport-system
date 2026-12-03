@@ -184,6 +184,21 @@ export const fleetController = {
     }
   },
 
+  async updateStaffStatus(req, res, next) {
+    try {
+      const companyId = fleetController.getScopedCompanyId(req);
+      if (!isUUID(req.params.id)) throw new AppError('Invalid staff ID format.', 400);
+      const staff = await fleetService.updateStaffStatus({
+        userId: req.params.id,
+        companyId,
+        status: req.body.status,
+      });
+      res.status(200).json({ status: 'success', data: { staff } });
+    } catch (error) {
+      next(error);
+    }
+  },
+
   /** Updates bus operational/maintenance status. */
   async updateBusStatus(req, res, next) {
     try {

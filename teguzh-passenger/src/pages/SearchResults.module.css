@@ -20,14 +20,14 @@
   font-weight: 600;
   padding: 6px 12px;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(23, 55, 45, 0.04);
   border: 1px solid var(--border-subtle);
   transition: all var(--transition-fast);
 }
 
 .backLink:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(23, 55, 45, 0.07);
 }
 
 .searchSummary {
@@ -103,7 +103,7 @@
   padding: 0 var(--space-3);
   font-size: var(--text-xs);
   border-radius: var(--radius-md);
-  background: rgba(31, 41, 55, 0.8);
+  background: #FFFFFF;
 }
 
 /* Trips List */

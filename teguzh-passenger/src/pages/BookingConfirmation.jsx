@@ -114,7 +114,7 @@ Payment Method: ${paymentMethod}
 Status: ${confirmedBooking?.booking_status || createdBooking?.booking_status || 'PENDING'}
 
 Thank you for traveling with Teguzh!
-Customer Support: support@teguzh.et | 8200
+Customer Support: support@teguzh.et
 =========================================
     `.trim();
 

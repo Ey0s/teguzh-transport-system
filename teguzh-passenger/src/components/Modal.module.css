@@ -62,7 +62,7 @@
 }
 
 .closeBtn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(23, 55, 45, 0.05);
   color: var(--text-primary);
 }
 

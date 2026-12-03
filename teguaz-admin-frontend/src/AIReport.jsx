@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Activity, BarChart3, CalendarDays, Database, Sparkles, TrendingUp } from 'lucide-react';
 
 function localDateValue(date) {
@@ -171,6 +171,37 @@ function ChartEmpty({ message }) {
   return <div className="ai-chart-empty"><BarChart3 size={22} /><span>{message}</span></div>;
 }
 
+export function OverviewCharts({ report, loading, error }) {
+  if (loading || error || !report) {
+    const title = loading ? 'Loading charts' : error ? 'Charts unavailable' : 'No report data';
+    const copy = loading
+      ? 'Fetching operational aggregates from the database.'
+      : error || 'The database did not return operational metrics for this period.';
+    return <section className="admin-panel overview-chart-notice">
+      <p className="eyebrow">Platform trends</p><h3>{title}</h3><p>{copy}</p>
+    </section>;
+  }
+
+  return <div className="ai-charts-grid overview-charts">
+    <section className="admin-panel ai-chart-panel">
+      <div className="ai-section-heading"><div><p className="eyebrow">Revenue</p><h3>Monthly revenue</h3></div><span className="ai-chart-unit">ETB</span></div>
+      <RevenueTrend rows={report.monthly_trend} />
+    </section>
+    <section className="admin-panel ai-chart-panel">
+      <div className="ai-section-heading"><div><p className="eyebrow">Bookings</p><h3>Booking status</h3></div></div>
+      <BookingStatus rows={report.booking_status} />
+    </section>
+    <section className="admin-panel ai-chart-panel">
+      <div className="ai-section-heading"><div><p className="eyebrow">By route</p><h3>Revenue leaders</h3></div></div>
+      <RoutePerformance rows={report.by_route} />
+    </section>
+    <section className="admin-panel ai-chart-panel">
+      <div className="ai-section-heading"><div><p className="eyebrow">Activity</p><h3>Trips and bookings</h3></div><div className="ai-chart-legend"><span className="trips" />Trips<span className="bookings" />Bookings</div></div>
+      <ActivityTrend rows={report.monthly_trend} />
+    </section>
+  </div>;
+}
+
 function InsightBlocks({ text }) {
   if (!text) return <p className="muted">No narrative was returned for this report.</p>;
   const paragraphs = text.split(/\n{2,}|\n(?=(?:FACT|ANALYSIS|RECOMMENDATION):)/).map((part) => part.trim()).filter(Boolean);
@@ -200,17 +231,25 @@ export function AIReport({ api }) {
   const [preset, setPreset] = useState('365');
   const [health, setHealth] = useState(null);
   const [healthError, setHealthError] = useState('');
+  const [healthLoading, setHealthLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    api('/ai/health')
-      .then((payload) => { if (active) setHealth(payload.data); })
-      .catch((reason) => { if (active) setHealthError(reason.message); });
-    return () => { active = false; };
+  const checkHealth = useCallback(async () => {
+    setHealthLoading(true);
+    setHealthError('');
+    try {
+      const payload = await api('/ai/health');
+      setHealth(payload.data);
+    } catch (reason) {
+      setHealthError(reason.message);
+    } finally {
+      setHealthLoading(false);
+    }
   }, [api]);
+
+  useEffect(() => { checkHealth(); }, [checkHealth]);
 
   function choosePreset(days) {
     setRange(getRange(days));
@@ -247,9 +286,22 @@ export function AIReport({ api }) {
       </div>
       <span className={`ai-connection ${geminiReady ? 'connected' : ''}`}>
         <span className="ai-connection-dot" />
-        {healthError ? 'AI status unavailable' : geminiReady ? 'Gemini connected' : 'Structured insights available'}
+        {healthLoading ? 'Checking AI status…' : healthError ? 'AI status check failed' : geminiReady ? 'Gemini connected' : 'Structured insights available'}
       </span>
     </header>
+    {healthError && <div className="ai-status-error" role="status">
+      <strong>Could not reach the AI health endpoint:</strong> {healthError}
+      <span>The /health endpoint is unauthenticated. Confirm teguaz-TS can reach the module at AI_MODULE_URL (127.0.0.1:8001 when both run on this computer), then restart teguaz-TS after changing its configuration.</span>
+      <button type="button" className="small-action" onClick={checkHealth} disabled={healthLoading}>Retry status check</button>
+    </div>}
+    {hasData && result.ai_error && <div className="admin-notice" role="status">
+      {result.ai_error} The report uses verified database metrics and structured analysis instead.
+    </div>}
+    {!healthError && !healthLoading && health && <div className="ai-health-details">
+      <span>AI module {health.status === 'success' ? 'online' : health.status || 'reachable'}</span>
+      <span>Forecast models {health.models_ready ? 'ready' : 'not trained'}</span>
+      <span>Gemini {health.gemini_ready ? 'configured' : 'not configured'}</span>
+    </div>}
 
     <form className="ai-report-controls" onSubmit={generate}>
       <div className="ai-period-presets" role="group" aria-label="Report period">

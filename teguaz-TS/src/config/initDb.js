@@ -262,12 +262,20 @@ const schemaQueries = `
   CREATE TABLE IF NOT EXISTS support_requests (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    booking_id UUID REFERENCES bookings(id) ON DELETE SET NULL,
+    company_id UUID REFERENCES bus_companies(id) ON DELETE SET NULL,
+    refund_id UUID REFERENCES refunds(id) ON DELETE SET NULL,
     subject VARCHAR(150) NOT NULL,
     description TEXT NOT NULL,
     status VARCHAR(30) NOT NULL DEFAULT 'OPEN',
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     resolved_at TIMESTAMP WITH TIME ZONE
   );
+  ALTER TABLE support_requests ADD COLUMN IF NOT EXISTS booking_id UUID REFERENCES bookings(id) ON DELETE SET NULL;
+  ALTER TABLE support_requests ADD COLUMN IF NOT EXISTS company_id UUID REFERENCES bus_companies(id) ON DELETE SET NULL;
+  ALTER TABLE support_requests ADD COLUMN IF NOT EXISTS refund_id UUID REFERENCES refunds(id) ON DELETE SET NULL;
+  CREATE INDEX IF NOT EXISTS idx_support_requests_booking ON support_requests(booking_id);
+  CREATE INDEX IF NOT EXISTS idx_support_requests_company ON support_requests(company_id);
 
   -- INDEXES FOR HIGH-PERFORMANCE SEARCHES
   CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);

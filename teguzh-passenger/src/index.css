@@ -1,6 +1,6 @@
 /* ============================================================
    TEGUZH (ተጓዥ) — Global Design System
-   Dark-mode-first · Glassmorphism · Ethiopian-inspired palette
+   Light, mobile-first palette · Ethiopian-inspired accents
    ============================================================ */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap');
@@ -8,68 +8,68 @@
 /* ---------- Design Tokens ---------- */
 :root {
   /* Accent Palette */
-  --amber: #F59E0B;
-  --amber-light: #FBBF24;
-  --amber-dark: #D97706;
-  --teal: #0D9488;
-  --teal-light: #14B8A6;
-  --teal-dark: #0F766E;
+  --amber: #D99132;
+  --amber-light: #E6A444;
+  --amber-dark: #B77721;
+  --teal: #168166;
+  --teal-light: #1A906E;
+  --teal-dark: #145D4B;
   --purple: #7C3AED;
   --purple-light: #8B5CF6;
   --purple-dark: #6D28D9;
 
   /* Status Colors */
-  --success: #10B981;
-  --success-bg: rgba(16, 185, 129, 0.12);
-  --warning: #F59E0B;
-  --warning-bg: rgba(245, 158, 11, 0.12);
+  --success: #168166;
+  --success-bg: rgba(22, 129, 102, 0.1);
+  --warning: #B77721;
+  --warning-bg: rgba(217, 145, 50, 0.12);
   --danger: #EF4444;
   --danger-bg: rgba(239, 68, 68, 0.12);
   --info: #3B82F6;
   --info-bg: rgba(59, 130, 246, 0.12);
 
-  /* Dark Mode Surfaces */
-  --bg-primary: #0B0F1A;
-  --bg-secondary: #111827;
-  --bg-tertiary: #1F2937;
-  --bg-card: rgba(17, 24, 39, 0.7);
-  --bg-card-hover: rgba(31, 41, 55, 0.8);
-  --bg-glass: rgba(17, 24, 39, 0.45);
-  --bg-glass-strong: rgba(17, 24, 39, 0.75);
-  --bg-input: rgba(31, 41, 55, 0.6);
+  /* Light surfaces shared with the passenger mobile app */
+  --bg-primary: #F4F7F3;
+  --bg-secondary: #FFFFFF;
+  --bg-tertiary: #EDF3EE;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F8FAF8;
+  --bg-glass: rgba(255, 255, 255, 0.94);
+  --bg-glass-strong: #FFFFFF;
+  --bg-input: #FFFFFF;
 
   /* Borders */
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-default: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --border-accent: rgba(245, 158, 11, 0.3);
+  --border-subtle: #EDF1ED;
+  --border-default: #E4EBE5;
+  --border-strong: #CBD9CF;
+  --border-accent: rgba(217, 145, 50, 0.35);
 
   /* Text */
-  --text-primary: #F9FAFB;
-  --text-secondary: #9CA3AF;
-  --text-tertiary: #6B7280;
-  --text-inverse: #111827;
+  --text-primary: #17372D;
+  --text-secondary: #526A5D;
+  --text-tertiary: #748579;
+  --text-inverse: #FFFFFF;
 
   /* Gradients */
-  --gradient-hero: linear-gradient(135deg, #0B0F1A 0%, #1a1040 40%, #0d2a2a 100%);
-  --gradient-amber: linear-gradient(135deg, #F59E0B, #D97706);
-  --gradient-teal: linear-gradient(135deg, #0D9488, #0F766E);
+  --gradient-hero: linear-gradient(135deg, #E8F1E9 0%, #F4F7F3 55%, #EEF4E9 100%);
+  --gradient-amber: linear-gradient(135deg, #168166, #145D4B);
+  --gradient-teal: linear-gradient(135deg, #1A906E, #145D4B);
   --gradient-purple: linear-gradient(135deg, #7C3AED, #6D28D9);
-  --gradient-card: linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%);
-  --gradient-glow: radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(245, 158, 11, 0.06), transparent 40%);
+  --gradient-card: linear-gradient(145deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.72) 100%);
+  --gradient-glow: radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(22, 129, 102, 0.07), transparent 40%);
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
-  --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
-  --shadow-xl: 0 16px 48px rgba(0,0,0,0.6);
-  --shadow-glow-amber: 0 0 20px rgba(245, 158, 11, 0.2);
-  --shadow-glow-teal: 0 0 20px rgba(13, 148, 136, 0.2);
+  --shadow-sm: 0 1px 3px rgba(23,55,45,0.06);
+  --shadow-md: 0 4px 12px rgba(23,55,45,0.08);
+  --shadow-lg: 0 8px 26px rgba(23,55,45,0.1);
+  --shadow-xl: 0 16px 40px rgba(23,55,45,0.12);
+  --shadow-glow-amber: 0 4px 14px rgba(20, 93, 75, 0.16);
+  --shadow-glow-teal: 0 0 20px rgba(22, 129, 102, 0.12);
 
   /* Glass */
   --glass-blur: 16px;
-  --glass-bg: rgba(17, 24, 39, 0.45);
-  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-bg: rgba(255, 255, 255, 0.94);
+  --glass-border: #E4EBE5;
 
   /* Typography */
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -159,12 +159,12 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 a {
-  color: var(--amber);
+  color: var(--teal-dark);
   text-decoration: none;
   transition: color var(--transition-fast);
 }
 a:hover {
-  color: var(--amber-light);
+  color: var(--teal);
 }
 
 button {
@@ -190,7 +190,7 @@ input, select, textarea {
 }
 input:focus, select:focus, textarea:focus {
   border-color: var(--amber);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+  box-shadow: 0 0 0 3px rgba(22, 129, 102, 0.12);
 }
 input::placeholder, textarea::placeholder {
   color: var(--text-tertiary);
@@ -198,7 +198,7 @@ input::placeholder, textarea::placeholder {
 
 select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%239CA3AF' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6l3.5 4 3.5-4z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23526A5D' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6l3.5 4 3.5-4z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   padding-right: 36px;
@@ -304,7 +304,7 @@ ul, ol {
 }
 .btn-ghost:hover {
   color: var(--text-primary);
-  background: rgba(255,255,255,0.05);
+  background: rgba(23,55,45,0.05);
 }
 
 /* Danger Button */
@@ -330,7 +330,7 @@ ul, ol {
 /* Page wrapper */
 .page {
   flex: 1;
-  padding-top: 80px; /* navbar height */
+  padding-top: 72px;
   padding-bottom: var(--space-16);
 }
 

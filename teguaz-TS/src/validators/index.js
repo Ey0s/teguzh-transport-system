@@ -76,8 +76,14 @@ const bookingPayment = z.object({
 });
 
 const feedbackCreate = z.object({ trip_id: uuid, rating: z.number().int().min(1).max(5), message: z.string().max(2000).optional() });
-const supportCreate = z.object({ subject: z.string().min(3).max(150).trim(), description: z.string().min(5).max(5000).trim() });
+const supportCreate = z.object({
+  subject: z.string().min(3).max(150).trim(),
+  description: z.string().min(5).max(5000).trim(),
+  booking_id: uuid.optional(),
+  company_id: uuid.optional(),
+});
 const supportStatus = z.object({ status: z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']) });
+const supportAssignCompany = z.object({ company_id: uuid });
 
 const bookingIdempotencyKey = z.string().min(8).max(128).regex(/^[A-Za-z0-9._:-]+$/);
 
@@ -171,7 +177,7 @@ export const schemas = {
   auth: { signup: authSignup, login: authLogin, changePassword: authChangePassword, sendPhoneVerification: authSendPhoneVerification, verifyPhone: authVerifyPhone, verifyPendingRegistration: authVerifyPendingRegistration, resendPendingRegistration: authResendPendingRegistration },
   booking: { create: bookingCreate, payment: bookingPayment, idempotencyKey: bookingIdempotencyKey },
   feedback: { create: feedbackCreate },
-  support: { create: supportCreate, status: supportStatus },
+  support: { create: supportCreate, status: supportStatus, assignCompany: supportAssignCompany },
   fleet: { bus: fleetBusCreate, driver: fleetDriverCreate, staff: fleetStaffCreate },
   schedule: { create: scheduleCreate },
   trip: { dispatch: tripDispatch, metrics: tripMetrics },

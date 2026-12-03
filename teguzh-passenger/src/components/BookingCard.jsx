@@ -52,7 +52,7 @@ Payment Method: ${payment.payment_method || 'CHAPA'}
 Status: ${booking_status}
 
 Thank you for traveling with Teguzh!
-Support: support@teguzh.et | 8200
+Support: support@teguzh.et
 =========================================
     `.trim();
 

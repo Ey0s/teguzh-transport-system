@@ -10,7 +10,7 @@
 .card:hover {
   transform: translateY(-2px);
   border-color: rgba(245, 158, 11, 0.4);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 158, 11, 0.1);
+  box-shadow: var(--shadow-lg);
 }
 
 .header {
@@ -29,7 +29,7 @@
   width: 36px;
   height: 36px;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(23, 55, 45, 0.04);
   border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;

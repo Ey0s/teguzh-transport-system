@@ -62,7 +62,7 @@ export default function Footer() {
             </div>
             <div className={styles.contactItem}>
               <Phone size={16} />
-              <span>+251 911 00 22 33 / 8200</span>
+              <span>+251 911 00 22 33</span>
             </div>
             <div className={styles.contactItem}>
               <Mail size={16} />
