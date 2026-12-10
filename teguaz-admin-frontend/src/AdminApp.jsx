@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowRight, Building2, BusFront, CalendarDays, CheckCircle2, ClipboardList, LifeBuoy, LogOut, Menu, Plus, QrCode, Route, ShieldCheck, Sparkles, UserPlus, Users } from 'lucide-react';
+import { Activity, ArrowRight, Building2, BusFront, CalendarDays, CheckCircle2, ClipboardList, KeyRound, LifeBuoy, LogOut, Menu, Plus, QrCode, Route, ShieldCheck, Sparkles, UserPlus, Users } from 'lucide-react';
 import { AIReport, OverviewCharts } from './AIReport.jsx';
 import { countOpenSupportCases, SupportInbox } from './SupportInbox.jsx';
 import { Tracking } from './Tracking.jsx';
@@ -8,7 +8,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 const TOKEN_KEY = 'teguaz_admin_token';
 const USER_KEY = 'teguaz_admin_user';
 
-async function api(path, options = {}) {
+async function api(path, options = {}, dispatchAuthExpired = true) {
   const token = sessionStorage.getItem(TOKEN_KEY);
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
@@ -16,7 +16,7 @@ async function api(path, options = {}) {
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
   });
   const payload = await response.json().catch(() => ({}));
-  if (response.status === 401) window.dispatchEvent(new Event('teguaz:auth-expired'));
+  if (response.status === 401 && dispatchAuthExpired) window.dispatchEvent(new Event('teguaz:auth-expired'));
   if (!response.ok) throw new Error(payload.message || `Request failed (${response.status}).`);
   return payload;
 }
@@ -31,7 +31,104 @@ function imageToDataUrl(file) { return new Promise((resolve, reject) => { if (!f
 
 function Login({ onLogin }) { const [form, setForm] = useState({ email: '', password: '' }); const [notice, setNotice] = useState(null); const [loading, setLoading] = useState(false); async function submit(event) { event.preventDefault(); setLoading(true); try { const payload = await api('/auth/login', { method: 'POST', headers: { Authorization: '' }, body: JSON.stringify(form) }); if (!['SUPER_ADMIN', 'ADMIN', 'COMPANY_ADMIN'].includes(payload.data.user.role)) throw new Error('This portal is for administrators only.'); sessionStorage.setItem(TOKEN_KEY, payload.data.token); sessionStorage.setItem(USER_KEY, JSON.stringify(payload.data.user)); onLogin(payload.data.user); } catch (error) { setNotice({ message: error.message }); } finally { setLoading(false); } } return <main className="login-page"><section className="login-art"><div className="admin-brand"><BusFront size={21} /> TEGUZH / OPERATIONS</div><div><p className="eyebrow">Structured operations</p><h1>Run the network<br /><em>with clarity.</em></h1><p>Governance and company operations in separate, focused tabs.</p></div></section><section className="login-panel"><div className="login-card"><div className="login-icon"><ShieldCheck size={24} /></div><p className="eyebrow">Admin portal</p><h2>Sign in to continue</h2><p className="muted">Use your administrator credentials.</p><form className="admin-form" onSubmit={submit}><Field label="Email" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /><Field label="Password" type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required /><Notice notice={notice} /><button className="admin-primary" disabled={loading}>{loading ? 'Signing in...' : <>Open portal <ArrowRight size={17} /></>}</button></form></div></section></main>; }
 
-export function AdminApp() { const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem(USER_KEY)); } catch { return null; } }); const [checking, setChecking] = useState(Boolean(sessionStorage.getItem(TOKEN_KEY)) && !user); const logout = () => { sessionStorage.clear(); setUser(null); }; useEffect(() => { if (checking) api('/auth/me').then((payload) => setUser(payload.data.user)).catch(() => sessionStorage.clear()).finally(() => setChecking(false)); }, [checking]); useEffect(() => { window.addEventListener('teguaz:auth-expired', logout); return () => window.removeEventListener('teguaz:auth-expired', logout); }, []); if (checking) return <div className="admin-loading">Loading admin portal...</div>; if (!user) return <Login onLogin={setUser} />; return user.role === 'SUPER_ADMIN' ? <SuperAdmin user={user} onLogout={logout} /> : <OperationsAdmin user={user} onLogout={logout} />; }
+export function AdminApp() {
+  const [user, setUser] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem(USER_KEY)); } catch { return null; }
+  });
+  const [checking, setChecking] = useState(Boolean(sessionStorage.getItem(TOKEN_KEY)) && !user);
+  const logout = () => { sessionStorage.clear(); setUser(null); };
+  const updateUser = (nextUser, token) => {
+    sessionStorage.setItem(TOKEN_KEY, token);
+    sessionStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+    setUser(nextUser);
+  };
+
+  useEffect(() => {
+    if (checking) api('/auth/me').then((payload) => setUser(payload.data.user))
+      .catch(() => sessionStorage.clear()).finally(() => setChecking(false));
+  }, [checking]);
+  useEffect(() => {
+    window.addEventListener('teguaz:auth-expired', logout);
+    return () => window.removeEventListener('teguaz:auth-expired', logout);
+  }, []);
+
+  if (checking) return <div className="admin-loading">Loading admin portal...</div>;
+  if (!user) return <Login onLogin={setUser} />;
+  if (user.force_password_change) {
+    return <ChangePassword user={user} forced onLogout={logout} onComplete={updateUser} />;
+  }
+  return user.role === 'SUPER_ADMIN'
+    ? <SuperAdmin user={user} onLogout={logout} onUserUpdate={updateUser} />
+    : <OperationsAdmin user={user} onLogout={logout} onUserUpdate={updateUser} />;
+}
+
+function ChangePassword({ user, forced = false, onLogout, onComplete }) {
+  const [form, setForm] = useState({ current_password: '', new_password: '', confirm_password: '' });
+  const [notice, setNotice] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (form.new_password.length < 12) {
+      setNotice({ message: 'Choose a password with at least 12 characters.' });
+      return;
+    }
+    if (form.new_password !== form.confirm_password) {
+      setNotice({ message: 'The new passwords do not match.' });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const payload = await api('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          current_password: form.current_password,
+          new_password: form.new_password,
+        }),
+      }, false);
+      onComplete({ ...user, force_password_change: false }, payload.data.token);
+      setForm({ current_password: '', new_password: '', confirm_password: '' });
+      setNotice({ message: 'Password changed successfully.', success: true });
+    } catch (error) {
+      setNotice({ message: error.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const formContent = <form className="admin-form" onSubmit={submit}>
+    <Field label="Current password" type="password" autoComplete="current-password" value={form.current_password} onChange={(event) => setForm({ ...form, current_password: event.target.value })} required />
+    <Field label="New password" type="password" autoComplete="new-password" minLength="12" value={form.new_password} onChange={(event) => setForm({ ...form, new_password: event.target.value })} required />
+    <Field label="Confirm new password" type="password" autoComplete="new-password" minLength="12" value={form.confirm_password} onChange={(event) => setForm({ ...form, confirm_password: event.target.value })} required />
+    <Notice notice={notice} />
+    <button className="admin-primary" disabled={loading}>{loading ? 'Updating password...' : 'Change password'}</button>
+  </form>;
+
+  if (forced) {
+    return <main className="login-page">
+      <section className="login-art">
+        <div className="admin-brand"><BusFront size={21} /> TEGUZH / OPERATIONS</div>
+        <div><p className="eyebrow">Account security</p><h1>Secure your<br /><em>account.</em></h1><p>Change your initial password before continuing to the admin portal.</p></div>
+      </section>
+      <section className="login-panel">
+        <div className="login-card">
+          <div className="login-icon"><KeyRound size={24} /></div>
+          <p className="eyebrow">Password update required</p>
+          <h2>Choose a new password</h2>
+          <p className="muted">Use at least 12 characters. Your current password is needed to verify your account.</p>
+          {formContent}
+          <button type="button" className="small-action" onClick={onLogout}>Sign out</button>
+        </div>
+      </section>
+    </main>;
+  }
+
+  return <section className="admin-panel narrow-panel">
+    <Panel eyebrow="Account security" title="Change password" copy="Use your current password and choose a unique password with at least 12 characters." />
+    {formContent}
+  </section>;
+}
 
 function Shell({ user, tabs, active, setActive, notice, children, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -59,8 +156,8 @@ function Shell({ user, tabs, active, setActive, notice, children, onLogout }) {
   </main>;
 }
 
-function SuperAdmin({ user, onLogout }) {
-  const tabs = [['overview', Activity, 'Overview'], ['companies', Building2, 'Companies & access'], ['staff', UserPlus, 'Staff'], ['tracking', MapPinIcon, 'Live tracking'], ['routes', Route, 'Routes'], ['schedules', CalendarDays, 'Schedules'], ['bookings', ClipboardList, 'Bookings'], ['scan', QrCode, 'Ticket scan'], ['analytics', Sparkles, 'System analytics'], ['ai-report', Sparkles, 'AI reports']];
+function SuperAdmin({ user, onLogout, onUserUpdate }) {
+  const tabs = [['overview', Activity, 'Overview'], ['password', KeyRound, 'Change password'], ['companies', Building2, 'Companies & access'], ['staff', UserPlus, 'Staff'], ['tracking', MapPinIcon, 'Live tracking'], ['routes', Route, 'Routes'], ['schedules', CalendarDays, 'Schedules'], ['bookings', ClipboardList, 'Bookings'], ['scan', QrCode, 'Ticket scan'], ['analytics', Sparkles, 'System analytics'], ['ai-report', Sparkles, 'AI reports']];
   const [active, setActive] = useState('overview');
   const [notice, setNotice] = useState(null);
   const [companies, setCompanies] = useState([]);
@@ -125,16 +222,17 @@ function SuperAdmin({ user, onLogout }) {
     scan: <Scanner />,
     analytics: <Reports />,
     'ai-report': <AIReport api={api} />,
+    password: <ChangePassword user={user} onComplete={onUserUpdate} />,
   }[active];
   return <Shell user={user} tabs={tabs} active={active} setActive={setActive} notice={notice} onLogout={onLogout}>{content}</Shell>;
 }
 
-function OperationsAdmin({ user, onLogout }) {
+function OperationsAdmin({ user, onLogout, onUserUpdate }) {
   const companyAdmin = user.role === 'COMPANY_ADMIN';
   const [supportCount, setSupportCount] = useState(0);
   const tabs = companyAdmin
-    ? [['overview', Activity, 'Company overview'], ['fleet', BusFront, 'Fleet'], ['staff', UserPlus, 'Staff'], ['support', LifeBuoy, 'Support inbox', supportCount], ['routes', Route, 'Company routes'], ['schedules', CalendarDays, 'Route schedules'], ['trips', BusFront, 'Trip dispatch'], ['tracking', MapPinIcon, 'Live tracking'], ['bookings', ClipboardList, 'Bookings'], ['scan', QrCode, 'Ticket scan'], ['analytics', Sparkles, 'Company reports'], ['insights', Sparkles, 'AI insights'], ['ai-report', Sparkles, 'AI reports']]
-    : [['overview', Activity, 'System overview'], ['routes', Route, 'Routes'], ['schedules', CalendarDays, 'Schedules'], ['tracking', MapPinIcon, 'Live tracking'], ['bookings', ClipboardList, 'Bookings'], ['analytics', Sparkles, 'System analytics'], ['ai-report', Sparkles, 'AI reports']];
+    ? [['overview', Activity, 'Company overview'], ['password', KeyRound, 'Change password'], ['fleet', BusFront, 'Fleet'], ['staff', UserPlus, 'Staff'], ['support', LifeBuoy, 'Support inbox', supportCount], ['routes', Route, 'Company routes'], ['schedules', CalendarDays, 'Route schedules'], ['trips', BusFront, 'Trip dispatch'], ['tracking', MapPinIcon, 'Live tracking'], ['bookings', ClipboardList, 'Bookings'], ['scan', QrCode, 'Ticket scan'], ['analytics', Sparkles, 'Company reports'], ['insights', Sparkles, 'AI insights'], ['ai-report', Sparkles, 'AI reports']]
+    : [['overview', Activity, 'System overview'], ['password', KeyRound, 'Change password'], ['routes', Route, 'Routes'], ['schedules', CalendarDays, 'Schedules'], ['tracking', MapPinIcon, 'Live tracking'], ['bookings', ClipboardList, 'Bookings'], ['analytics', Sparkles, 'System analytics'], ['ai-report', Sparkles, 'AI reports']];
   const [active, setActive] = useState('overview');
   const [notice, setNotice] = useState(null);
   const [data, setData] = useState({ buses: [], drivers: [], staff: [], routes: [], schedules: [], trips: [], bookings: [] });
@@ -195,6 +293,7 @@ function OperationsAdmin({ user, onLogout }) {
     analytics: <Reports />,
     ...(companyAdmin ? { insights: <AIInsights data={data} /> } : {}),
     'ai-report': <AIReport api={api} />,
+    password: <ChangePassword user={user} onComplete={onUserUpdate} />,
   }[active];
   return <Shell user={user} tabs={tabs} active={active} setActive={setActive} notice={notice} onLogout={onLogout}>{content}</Shell>;
 }

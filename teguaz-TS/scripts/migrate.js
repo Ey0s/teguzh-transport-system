@@ -11,10 +11,11 @@
  * Fresh-install sequence
  * ──────────────────────
  * 1. Ensure the target PostgreSQL database exists (createdb teguaz_db).
- * 2. Run: node scripts/migrate.js
+ * 2. Run: npm run migrate
  *    → initializeSchema() creates all tables + indexes (idempotent DDL).
  *    → The numbered .sql migration files in migrations/ are applied in order.
- *    → A SUPER_ADMIN seed runs if no SUPER_ADMIN row exists yet.
+ * 3. Start the backend with SUPER_ADMIN_* configured in .env.
+ *    → The API seeds the initial SUPER_ADMIN if none exists.
  *
  * Upgrade sequence
  * ────────────────

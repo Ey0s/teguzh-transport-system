@@ -382,7 +382,7 @@ const schemaQueries = `
  * Seeds the initial SUPER_ADMIN account from environment variables.
  * Only runs if no SUPER_ADMIN already exists — idempotent.
  */
-async function seedSuperAdmin() {
+export async function seedSuperAdmin() {
   const { rows } = await pool.query(
     `SELECT id FROM users WHERE role = 'SUPER_ADMIN' LIMIT 1`
   );

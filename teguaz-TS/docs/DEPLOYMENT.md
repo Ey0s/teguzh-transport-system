@@ -29,15 +29,19 @@ cp .env.example .env
 # 2. Ensure the target PostgreSQL database exists
 # createdb teguaz_db   (or use your DB client)
 
-# 3. Run the combined migrate + provision script
-node scripts/migrate.js
+# 3. Apply the schema and numbered migrations
+npm run migrate
+
+# 4. Start the backend; it creates the initial SUPER_ADMIN if one is missing
+npm start
 ```
 
 `migrate.js` will:
 1. Create all tables and indexes via `initializeSchema()` (idempotent — safe to re-run)
 2. Create the `schema_migrations` tracking table
 3. Apply each numbered migration file that has not been applied yet
-4. The SUPER_ADMIN seed runs automatically inside `initializeSchema` when no SUPER_ADMIN exists
+
+When the backend starts, it creates the initial SUPER_ADMIN if none exists, using the four `SUPER_ADMIN_*` environment variables above. An existing SUPER_ADMIN is left unchanged. Set a unique `SUPER_ADMIN_PASSWORD` of at least 12 characters; the account is marked to require a password change.
 
 For automatic mobile Chapa return, set `MOBILE_PAYMENT_RETURN_URL` to the public HTTPS API URL ending in `/api/v1/bookings/payments/mobile-return`. Set `MOBILE_PAYMENT_RETURN_DEEP_LINK` to the deep link registered by the Expo app (default: `teguzh://payment-return`). The return URL must be reachable by the payer's browser. If the bridge URL is unset, mobile checkout still works but the passenger must close the in-app checkout to return to the app.
 

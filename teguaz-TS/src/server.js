@@ -4,6 +4,7 @@ import path from 'path';
 import app from './app.js';
 import { env } from './config/env.js';
 import pool from './config/db.js';
+import { seedSuperAdmin } from './config/initDb.js';
 
 // 1. HANDLE UNCAUGHT SYNCHRONOUS EXCEPTIONS
 process.on('uncaughtException', (err) => {
@@ -56,6 +57,7 @@ assertMigrationsApplied();
 async function bootstrap() {
   try {
     await pool.query('SELECT 1');
+    await seedSuperAdmin();
     if (env.booking.enablePaymentWorker) {
       paymentWorkerTimer = startPaymentWorker(
         (reference) => bookingService.confirmChapaPayment(reference),
