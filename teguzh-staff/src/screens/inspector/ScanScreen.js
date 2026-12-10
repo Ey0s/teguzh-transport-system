@@ -124,6 +124,7 @@ export default function ScanScreen() {
           <View style={styles.ticketCard}>
             <TicketRow icon="person-outline"  label={t('passengerName')} value={result.ticket.passenger_name} />
             <TicketRow icon="bookmark-outline" label={t('seatNumber')}    value={String(result.ticket.seat_number ?? '—')} />
+            <TicketRow icon="location-outline" label="Boarding city" value={result.ticket.boarding_city ?? '—'} />
             <TicketRow icon="time-outline"     label={t('boardedAt')}     value={new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} />
           </View>
         )}

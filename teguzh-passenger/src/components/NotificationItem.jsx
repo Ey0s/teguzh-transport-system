@@ -1,7 +1,9 @@
-import { Bell, AlertTriangle, Ticket, Tag, Info, Check } from 'lucide-react';
+import { AlertTriangle, Ticket, Tag, Info, Check } from 'lucide-react';
+import { useLang } from '../context/LanguageContext.jsx';
 import styles from './NotificationItem.module.css';
 
 export default function NotificationItem({ notification, onMarkRead }) {
+  const { t } = useLang();
   if (!notification) return null;
 
   const { id, title, message, type = 'SYSTEM', is_read, created_at } = notification;
@@ -24,10 +26,10 @@ export default function NotificationItem({ notification, onMarkRead }) {
     const date = new Date(dateStr);
     const now = new Date();
     const diffHours = Math.floor((now - date) / (1000 * 60 * 60));
-    if (diffHours < 1) return 'Just now';
-    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffHours < 1) return t('justNow');
+    if (diffHours < 24) return `${diffHours} ${t('hoursAgo')}`;
     const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays}d ago`;
+    return `${diffDays} ${t('daysAgo')}`;
   };
 
   return (
@@ -47,7 +49,7 @@ export default function NotificationItem({ notification, onMarkRead }) {
           type="button"
           onClick={() => onMarkRead(id)}
           className={styles.markReadBtn}
-          title="Mark as read"
+          title={t('markAsRead')}
         >
           <Check size={16} />
         </button>

@@ -63,6 +63,8 @@ export const env = {
     // GET /v1/transaction/verify/<ref_id> — verify ANY reference (payment or refund).
     verifyPath: process.env.CHAPA_VERIFY_PATH || '/transaction/verify',
     returnUrl: process.env.CHAPA_RETURN_URL || 'http://localhost:5173/?payment=return',
+    mobileReturnUrl: process.env.MOBILE_PAYMENT_RETURN_URL || '',
+    mobileReturnDeepLink: process.env.MOBILE_PAYMENT_RETURN_DEEP_LINK || 'teguzh://payment-return',
     callbackUrl: process.env.CHAPA_CALLBACK_URL || 'http://localhost:5000/api/v1/bookings/payments/webhook',
     timeoutMs: parseInt(process.env.CHAPA_TIMEOUT_MS || '10000', 10),
   },

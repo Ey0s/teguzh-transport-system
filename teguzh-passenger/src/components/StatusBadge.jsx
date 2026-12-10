@@ -1,6 +1,9 @@
+import { useLang } from '../context/LanguageContext.jsx';
+import { getStatusLabel } from '../utils/status.js';
 import styles from './StatusBadge.module.css';
 
 export default function StatusBadge({ status, size = 'md' }) {
+  const { t } = useLang();
   if (!status) return null;
 
   const normalized = String(status).toUpperCase();
@@ -30,14 +33,10 @@ export default function StatusBadge({ status, size = 'md' }) {
     }
   };
 
-  const formatText = (txt) => {
-    return txt.replace(/_/g, ' ');
-  };
-
   return (
     <span className={`${styles.badge} ${getStyleClass()} ${styles[size]}`}>
       <span className={styles.dot} />
-      {formatText(normalized)}
+      {getStatusLabel(normalized, t)}
     </span>
   );
 }

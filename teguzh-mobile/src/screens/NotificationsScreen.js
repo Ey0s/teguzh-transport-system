@@ -3,12 +3,14 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Bell, Check, Circle } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import { getNotifications, markNotificationRead } from '../services/passenger';
 import { colors } from '../theme/colors';
 import { EmptyState, LoadingState, Notice, PageHeader, PassengerScreen, PrimaryButton } from '../components/PassengerUI';
 
 export default function NotificationsScreen({ navigation }) {
   const { user } = useAuth();
+  const { t } = useLang();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -25,11 +27,11 @@ export default function NotificationsScreen({ navigation }) {
     try {
       setNotifications(await getNotifications());
     } catch (requestError) {
-      setError(requestError.message || 'Could not load notifications.');
+      setError(requestError.message || t('couldNotLoadNotifications'));
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [t, user]);
 
   useFocusEffect(useCallback(() => { loadNotifications(); }, [loadNotifications]));
 
@@ -41,7 +43,7 @@ export default function NotificationsScreen({ navigation }) {
       await markNotificationRead(item.id);
       setNotifications((current) => current.map((notification) => notification.id === item.id ? { ...notification, is_read: true, read_at: new Date().toISOString() } : notification));
     } catch (requestError) {
-      setError(requestError.message || 'Could not mark this notification as read.');
+      setError(requestError.message || t('couldNotMarkRead'));
     } finally {
       setWorkingId('');
     }
@@ -49,14 +51,14 @@ export default function NotificationsScreen({ navigation }) {
 
   return (
     <PassengerScreen>
-      <PageHeader title="Updates" subtitle="Booking updates and travel notifications." right={user ? <Bell size={20} color={colors.primaryLight} /> : null} />
+      <PageHeader title={t('updates')} subtitle={t('updatesSubtitle')} right={user ? <Bell size={20} color={colors.primaryLight} /> : null} />
       {error ? <Notice message={error} error /> : null}
       {!user ? (
-        <EmptyState title="Sign in to see updates" detail="Important booking and travel updates are kept here." action="Sign in" onAction={() => navigation.getParent()?.navigate('Login')} />
+        <EmptyState title={t('signInToUpdates')} detail={t('updatesSignInHelp')} action={t('login')} onAction={() => navigation.getParent()?.navigate('Login')} />
       ) : loading ? (
-        <LoadingState label="Checking your updates…" />
+        <LoadingState label={t('checkingUpdates')} />
       ) : notifications.length === 0 ? (
-        <EmptyState title="All caught up" detail="New booking and travel updates will appear here." />
+        <EmptyState title={t('allCaughtUp')} detail={t('newUpdatesAppear')} />
       ) : (
         <View style={styles.list}>
           {notifications.map((item) => {
@@ -65,8 +67,8 @@ export default function NotificationsScreen({ navigation }) {
               <TouchableOpacity key={item.id} style={[styles.item, !read && styles.unreadItem]} onPress={() => markRead(item)} disabled={workingId === item.id} accessibilityRole="button">
                 <View style={[styles.typeIcon, !read && styles.activeIcon]}>{read ? <Check size={15} color={colors.textMuted} /> : <Circle size={10} fill={colors.primaryLight} color={colors.primaryLight} />}</View>
                 <View style={styles.copy}>
-                  <View style={styles.titleRow}><Text style={styles.title}>{item.title || item.type || 'Teguzh update'}</Text>{!read ? <Text style={styles.new}>NEW</Text> : null}</View>
-                  <Text style={styles.message}>{item.message || item.body || 'You have a new update.'}</Text>
+                  <View style={styles.titleRow}><Text style={styles.title}>{item.title || item.type || t('teguazUpdate')}</Text>{!read ? <Text style={styles.new}>{t('new')}</Text> : null}</View>
+                  <Text style={styles.message}>{item.message || item.body || t('newUpdateMessage')}</Text>
                   <Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
                 </View>
               </TouchableOpacity>
@@ -74,7 +76,7 @@ export default function NotificationsScreen({ navigation }) {
           })}
         </View>
       )}
-      {user ? <PrimaryButton title="Refresh" onPress={loadNotifications} secondary loading={loading} /> : null}
+      {user ? <PrimaryButton title={t('refresh')} onPress={loadNotifications} secondary loading={loading} /> : null}
     </PassengerScreen>
   );
 }

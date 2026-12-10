@@ -235,9 +235,9 @@ tbody tr:hover { background: #f8fafb; }
 .tracking-map { width: 100%; height: 390px; background: #e8eff0; }
 .tracking-map .leaflet-control-attribution { font-size: 9px; }
 .tracking-map-caption { display: flex; align-items: center; gap: 6px; padding: 9px 12px; color: #587282; background: #fbfcfd; font-size: 11px; }
-.tracking-bus-marker { display: grid; place-items: center; border: 0; background: transparent; }
-.tracking-bus-marker span { display: grid; width: 42px; height: 30px; place-items: center; color: #fff; border: 2px solid #fff; border-radius: 8px; background: #087f75; box-shadow: 0 3px 10px rgb(23 43 58 / 32%); font-size: 9px; font-weight: 800; letter-spacing: .5px; }
-.tracking-bus-marker::after { position: absolute; z-index: -1; bottom: -4px; width: 8px; height: 8px; transform: rotate(45deg); background: #087f75; content: ""; }
+.tracking-bus-marker { display: grid; place-items: center; overflow: visible; border: 0; background: transparent; }
+.tracking-bus-marker svg { display: block; overflow: visible; filter: drop-shadow(0 3px 4px rgb(23 43 58 / 32%)); transition: transform 160ms ease, filter 160ms ease; }
+.tracking-bus-marker:hover svg { transform: translateY(-2px); filter: drop-shadow(0 5px 6px rgb(23 43 58 / 38%)); }
 
 .insight-narrative { display: flex; flex-direction: column; gap: 0; }
 .insight-block { padding: 14px 16px; margin-bottom: 12px; border-radius: 0 9px 9px 0; }

@@ -3,20 +3,22 @@ import { RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-
 import { useFocusEffect } from '@react-navigation/native';
 import { ArrowRight, BusFront, CalendarDays, TicketCheck } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import { getMyBookings } from '../services/passenger';
 import { colors } from '../theme/colors';
 import { EmptyState, LoadingState, Notice, PageHeader, Panel, PassengerScreen, PrimaryButton } from '../components/PassengerUI';
 
-function getRoute(booking) {
+function getRoute(booking, t) {
   const trip = booking.trip || {};
   return {
-    origin: booking.origin || trip.origin || trip.schedule?.route?.origin || 'Departure',
-    destination: booking.destination || trip.destination || trip.schedule?.route?.destination || 'Destination',
+    origin: booking.origin || trip.origin || trip.schedule?.route?.origin || t('departureCity'),
+    destination: booking.destination || trip.destination || trip.schedule?.route?.destination || t('destinationCity'),
   };
 }
 
 export default function BookingsScreen({ navigation }) {
   const { user } = useAuth();
+  const { t } = useLang();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -34,12 +36,12 @@ export default function BookingsScreen({ navigation }) {
     try {
       setBookings(await getMyBookings());
     } catch (requestError) {
-      setError(requestError.message || 'Could not load your bookings.');
+      setError(requestError.message || t('couldNotLoadBookings'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [user]);
+  }, [t, user]);
 
   useFocusEffect(useCallback(() => {
     loadBookings();
@@ -47,24 +49,24 @@ export default function BookingsScreen({ navigation }) {
 
   return (
     <PassengerScreen>
-      <PageHeader title="My trips" subtitle="Manage your reservations and travel plans." />
+      <PageHeader title={t('myTrips')} subtitle={t('myTripsSubtitle')} />
       {error ? <Notice message={error} error /> : null}
       {!user ? (
         <EmptyState
-          title="Sign in to see your trips"
-          detail="Your bookings and payment status will appear here."
-          action="Sign in"
+          title={t('signInToTrips')}
+          detail={t('tripsSignInHelp')}
+          action={t('login')}
           onAction={() => navigation.getParent()?.navigate('Login')}
         />
       ) : loading ? (
-        <LoadingState label="Loading your reservations…" />
+        <LoadingState label={t('loadingBookings')} />
       ) : bookings.length === 0 ? (
-        <EmptyState title="No trips booked yet" detail="Search for a route and reserve your first seat." action="Explore trips" onAction={() => navigation.navigate('Home')} />
+        <EmptyState title={t('noTripsBooked')} detail={t('bookFirstSeat')} action={t('exploreTrips')} onAction={() => navigation.navigate('Home')} />
       ) : (
         <View style={styles.list}>
-          <Text style={styles.listLabel}>{bookings.length} {bookings.length === 1 ? 'reservation' : 'reservations'}</Text>
+          <Text style={styles.listLabel}>{bookings.length} {bookings.length === 1 ? t('reservation') : t('reservations')}</Text>
           {bookings.map((booking) => {
-            const route = getRoute(booking);
+            const route = getRoute(booking, t);
             const status = String(booking.booking_status || booking.status || 'PENDING').toUpperCase();
             return (
               <TouchableOpacity
@@ -84,19 +86,19 @@ export default function BookingsScreen({ navigation }) {
                   </View>
                 </View>
                 <View style={styles.cardMeta}>
-                  <View style={styles.meta}><CalendarDays size={13} color={colors.textMuted} /><Text style={styles.metaText}>{booking.trip_date || booking.departure_date || booking.trip?.departure_date || 'Date pending'}</Text></View>
-                  <View style={styles.meta}><TicketCheck size={13} color={colors.textMuted} /><Text style={styles.metaText}>Seat {booking.seat_numbers?.join(', ') || booking.seat_number || '—'}</Text></View>
+                  <View style={styles.meta}><CalendarDays size={13} color={colors.textMuted} /><Text style={styles.metaText}>{booking.trip_date || booking.departure_date || booking.trip?.departure_date || t('datePending')}</Text></View>
+                  <View style={styles.meta}><TicketCheck size={13} color={colors.textMuted} /><Text style={styles.metaText}>{t('seatLabel')} {booking.seat_numbers?.join(', ') || booking.seat_number || '—'}</Text></View>
                 </View>
                 <View style={styles.cardBottom}>
                   <Text style={styles.price}>{Number(booking.total_price || 0).toLocaleString()} ETB</Text>
-                  <View style={styles.detailsLink}><Text style={styles.detailsText}>View details</Text><ArrowRight size={14} color={colors.primaryLight} /></View>
+                  <View style={styles.detailsLink}><Text style={styles.detailsText}>{t('viewDetails')}</Text><ArrowRight size={14} color={colors.primaryLight} /></View>
                 </View>
               </TouchableOpacity>
             );
           })}
         </View>
       )}
-      <PrimaryButton title="Refresh bookings" secondary onPress={() => loadBookings(true)} loading={refreshing} />
+      <PrimaryButton title={t('refreshBookings')} secondary onPress={() => loadBookings(true)} loading={refreshing} />
     </PassengerScreen>
   );
 }

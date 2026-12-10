@@ -6,7 +6,7 @@ import pool from '../config/db.js';
 export const tripRepository = {
   async findPassengerManifest(tripId, client = pool) {
     const { rows } = await client.query(`
-      SELECT b.id AS booking_id, b.booking_reference, b.booking_status,
+      SELECT b.id AS booking_id, b.booking_reference, b.boarding_city, b.booking_status,
              u.id AS passenger_user_id, u.full_name AS passenger_name, u.phone AS passenger_phone,
              p.id AS passenger_id, pay.payment_status,
              t.id AS ticket_id, t.ticket_number, t.status AS ticket_status, t.used_at,
@@ -114,7 +114,6 @@ export const tripRepository = {
         LEFT JOIN users u ON d.user_id = u.id
         WHERE t.trip_status IN ('EN_ROUTE', 'BOARDING', 'SCHEDULED', 'DELAYED')
         ORDER BY t.trip_date ASC, s.departure_time ASC
-        LIMIT 50;
       `;
       const { rows } = await client.query(sql);
       return rows;
@@ -171,7 +170,7 @@ export const tripRepository = {
              r.origin, r.destination, s.departure_time, s.arrival_time,
              b.plate_number, b.bus_type, c.company_name, b.company_id,
              u.full_name AS driver_name,
-             bk.id AS booking_id, bk.booking_reference, bk.seat_number, bk.booking_status
+             bk.id AS booking_id, bk.booking_reference, bk.seat_number, bk.boarding_city, bk.booking_status
       FROM trips t
       INNER JOIN schedules s ON t.schedule_id = s.id
       INNER JOIN routes r ON s.route_id = r.id

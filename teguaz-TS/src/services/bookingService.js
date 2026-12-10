@@ -27,7 +27,7 @@ export const bookingService = {
    * Initiates a seat booking.
    * Transaction guards against race conditions and double bookings.
    */
-  async createBooking({ userId, tripId, seatNumbers, paymentMethod = 'CHAPA', idempotencyKey = null }) {
+  async createBooking({ userId, tripId, boardingCity, seatNumbers, paymentMethod = 'CHAPA', idempotencyKey = null }) {
     const passenger = await passengerRepository.findByUserId(userId);
     if (!passenger) throw new AppError('Passenger profile not found. Please complete profile onboarding before booking.', 404);
     return transaction(async (client) => {
@@ -38,6 +38,9 @@ export const bookingService = {
       const trip = await tripRepository.findById(tripId, client);
       if (!trip) throw new AppError('Target trip does not exist.', 404);
       if (trip.trip_status === 'CANCELLED') throw new AppError('Booking failed: This trip has been cancelled by the operator.', 400);
+      const normalizedBoardingCity = typeof boardingCity === 'string' && boardingCity.trim()
+        ? boardingCity.trim()
+        : trip.origin;
       if (!Array.isArray(seatNumbers) || seatNumbers.length < 1 || seatNumbers.length > 8) throw new AppError('Choose between 1 and 8 seats.', 400);
       if (new Set(seatNumbers).size !== seatNumbers.length || seatNumbers.some((seatNumber) => seatNumber < 1 || seatNumber > trip.capacity)) throw new AppError(`Invalid seat selection. Choose seats between 1 and ${trip.capacity}.`, 400);
       for (const seatNumber of seatNumbers) {
@@ -47,6 +50,7 @@ export const bookingService = {
         passenger_id: passenger.id,
         trip_id: tripId,
         seat_number: seatNumbers[0],
+        boarding_city: normalizedBoardingCity,
         total_price: Number(trip.price) * seatNumbers.length,
         booking_status: 'PENDING',
         expires_at: new Date(Date.now() + env.booking.checkoutWindowMs),
@@ -63,9 +67,10 @@ export const bookingService = {
   },
 
   /** Initializes a Chapa checkout. Ticket issuance happens only after verification. */
-  async processPayment(bookingId, { paymentMethod, returnUrl }, requesterUser) {
+  async processPayment(bookingId, { paymentMethod, returnUrl, mobileCheckout = false }, requesterUser) {
     if (paymentMethod !== 'CHAPA') throw new AppError('Only Chapa payments are supported.', 400);
     if (!env.chapa.secretKey) throw new AppError('Chapa is not configured. Set CHAPA_SECRET_KEY in the backend environment.', 503);
+    if (mobileCheckout && returnUrl) throw new AppError('A mobile checkout cannot include a custom return URL.', 400);
     const claim = await transaction(async (client) => {
       const booking = await bookingRepository.findById(bookingId, client, true);
       if (!booking) throw new AppError('Booking record not found.', 404);
@@ -88,9 +93,23 @@ export const bookingService = {
       const transactionReference = payment.transaction_reference || `TEG-${booking.id.replaceAll('-', '').slice(0, 24)}`;
       await paymentRepository.markInitializing(payment.id, transactionReference, client);
       const nameParts = (booking.passenger_name || 'Teguzh Passenger').trim().split(/\s+/);
-      const checkoutReturnUrl = returnUrl || env.chapa.returnUrl;
+      const checkoutReturnUrl = mobileCheckout
+        ? env.chapa.mobileReturnUrl || env.chapa.returnUrl
+        : returnUrl || env.chapa.returnUrl;
+      let parsedReturnUrl;
       let checkoutOrigin;
-      try { checkoutOrigin = new URL(checkoutReturnUrl).origin; } catch { throw new AppError('Invalid Chapa return URL.', 400); }
+      try {
+        parsedReturnUrl = new URL(checkoutReturnUrl);
+        checkoutOrigin = parsedReturnUrl.origin;
+      } catch {
+        throw new AppError('Invalid Chapa return URL.', 400);
+      }
+      if (!['http:', 'https:'].includes(parsedReturnUrl.protocol)) {
+        throw new AppError('Chapa return URL must use HTTP or HTTPS.', 400);
+      }
+      if (mobileCheckout && env.chapa.mobileReturnUrl && parsedReturnUrl.protocol !== 'https:') {
+        throw new AppError('MOBILE_PAYMENT_RETURN_URL must use HTTPS.', 400);
+      }
       const isLocalDevelopmentOrigin = env.nodeEnv !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(checkoutOrigin);
       if (returnUrl && !env.corsOrigins.includes(checkoutOrigin) && !isLocalDevelopmentOrigin) throw new AppError('The payment return URL is not an allowed frontend origin.', 400);
       return { payment, booking, transactionReference, checkoutReturnUrl, nameParts };

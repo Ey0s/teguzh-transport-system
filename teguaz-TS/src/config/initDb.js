@@ -130,6 +130,7 @@ const schemaQueries = `
     passenger_id UUID NOT NULL REFERENCES passengers(id) ON DELETE RESTRICT,
     trip_id UUID NOT NULL REFERENCES trips(id) ON DELETE RESTRICT,
     seat_number INTEGER NOT NULL CHECK (seat_number > 0),
+    boarding_city VARCHAR(150),
     booking_status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
     booking_date TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expires_at TIMESTAMP WITH TIME ZONE,
@@ -301,6 +302,7 @@ const schemaQueries = `
   ALTER TABLE users ADD COLUMN IF NOT EXISTS company_id UUID REFERENCES bus_companies(id) ON DELETE SET NULL;
   ALTER TABLE users ADD COLUMN IF NOT EXISTS force_password_change BOOLEAN NOT NULL DEFAULT FALSE;
   ALTER TABLE bookings ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP WITH TIME ZONE;
+  ALTER TABLE bookings ADD COLUMN IF NOT EXISTS boarding_city VARCHAR(150);
   ALTER TABLE bookings ADD COLUMN IF NOT EXISTS booking_reference VARCHAR(40);
   ALTER TABLE bookings ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(128);
   ALTER TABLE payments ADD COLUMN IF NOT EXISTS checkout_url TEXT;

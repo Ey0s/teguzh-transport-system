@@ -131,13 +131,13 @@ export default function MyBookings() {
           <div>
             <h1 className={styles.title}>{t('myBookings')}</h1>
             <p className={styles.subtitle}>
-              Manage and view receipts for all your current and past bus bookings.
+              {t('bookingDetailsSubtitle')}
             </p>
           </div>
 
           <Link to="/" className="btn-primary">
             <Search size={16} />
-            <span>Book New Trip</span>
+            <span>{t('bookNewTrip')}</span>
           </Link>
         </div>
 
@@ -150,21 +150,21 @@ export default function MyBookings() {
               className={`${styles.filterPill} ${filter === f ? styles.filterActive : ''}`}
               onClick={() => setFilter(f)}
             >
-              {f === 'ALL' ? t('allBookings') : f}
+              {f === 'ALL' ? t('allBookings') : t(f.toLowerCase())}
             </button>
           ))}
         </div>
 
         {/* Bookings List */}
         {loading ? (
-          <LoadingSpinner fullPage text="Retrieving your bookings..." />
+          <LoadingSpinner fullPage text={t('retrievingBookings')} />
         ) : filteredBookings.length === 0 ? (
           <div className={`glass-card ${styles.emptyState}`}>
             <BookOpen size={48} className={styles.emptyIcon} />
-            <h3>No Bookings Found</h3>
-            <p>You do not have any reservations under the selected filter.</p>
+            <h3>{t('noBookingsFound')}</h3>
+            <p>{t('noBookingsForFilter')}</p>
             <Link to="/" className="btn-primary" style={{ marginTop: 'var(--space-4)' }}>
-              Search Trips
+              {t('searchTripsAction')}
             </Link>
           </div>
         ) : (
@@ -191,7 +191,7 @@ export default function MyBookings() {
             <AlertTriangle size={42} className={styles.warnIcon} />
             <p className={styles.modalText}>{t('cancelConfirmMessage')}</p>
             <p className={styles.modalText}>
-              For confirmed payments, cancelling starts an automatic refund to the original Chapa payment method.
+              {t('refundCancellationNote')}
             </p>
             {actionError && (
               <p className={styles.modalText} style={{ color: 'var(--danger)' }}>{actionError}</p>
@@ -210,7 +210,7 @@ export default function MyBookings() {
                 disabled={cancelling}
                 onClick={handleCancelConfirm}
               >
-                {cancelling ? 'Cancelling...' : t('yes')}
+                {cancelling ? t('cancelling') : t('yes')}
               </button>
             </div>
           </div>
@@ -245,7 +245,7 @@ export default function MyBookings() {
                     rows={4}
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
-                    placeholder="Share how your driver, bus comfort, and punctuality went..."
+                    placeholder={t('reviewPlaceholder')}
                   />
                 </div>
 
@@ -254,7 +254,7 @@ export default function MyBookings() {
                   disabled={submittingRating}
                   className={`btn-primary ${styles.submitRateBtn}`}
                 >
-                  {submittingRating ? 'Submitting...' : t('submitFeedback')}
+                  {submittingRating ? t('submitting') : t('submitFeedback')}
                 </button>
               </>
             )}
@@ -265,7 +265,7 @@ export default function MyBookings() {
         <Modal
           isOpen={!!qrModalTicket}
           onClose={() => setQrModalTicket(null)}
-          title="Digital Boarding Pass"
+          title={t('digitalBoardingPass')}
         >
           <div className={styles.qrModalContent}>
             <div className={styles.qrCodeBox}>
@@ -299,10 +299,10 @@ export default function MyBookings() {
             </div>
 
             <p className={styles.qrTicketNum}>
-              Ticket #{qrModalTicket?.ticket_number || 'TG-2026-X839A'}
+              {t('qrTicketLabel')}{qrModalTicket?.ticket_number || 'TG-2026-X839A'}
             </p>
             <p className={styles.qrHint}>
-              Show this QR code to the bus conductor upon boarding.
+              {t('boardingQrHint')}
             </p>
           </div>
         </Modal>

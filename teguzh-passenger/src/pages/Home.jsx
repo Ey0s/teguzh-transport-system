@@ -92,7 +92,7 @@ export default function Home() {
         <div className={`container ${styles.heroContainer}`}>
           <div className={styles.heroBadge}>
             <Sparkles size={14} />
-            <span>Ethiopia's Next-Gen Bus Platform</span>
+            <span>{t('platformBadge')}</span>
           </div>
 
           <h1 className={styles.heroTitle}>
@@ -174,7 +174,7 @@ export default function Home() {
                 >
                   {[1, 2, 3, 4, 5].map((n) => (
                     <option key={n} value={n}>
-                      {n} {n === 1 ? 'Passenger' : 'Passengers'}
+                      {n} {n === 1 ? t('passengerSingular') : t('passengerPlural')}
                     </option>
                   ))}
                 </select>
@@ -191,22 +191,22 @@ export default function Home() {
           <div className={styles.metricsRow}>
             <div className={styles.metric}>
               <span className={styles.metricValue}>100+</span>
-              <span className={styles.metricLabel}>Daily Trips</span>
+              <span className={styles.metricLabel}>{t('dailyTripsMetric')}</span>
             </div>
             <div className={styles.metricDivider} />
             <div className={styles.metric}>
               <span className={styles.metricValue}>25+</span>
-              <span className={styles.metricLabel}>Major Cities</span>
+              <span className={styles.metricLabel}>{t('majorCitiesMetric')}</span>
             </div>
             <div className={styles.metricDivider} />
             <div className={styles.metric}>
               <span className={styles.metricValue}>99.4%</span>
-              <span className={styles.metricLabel}>On-Time Rating</span>
+              <span className={styles.metricLabel}>{t('onTimeRatingMetric')}</span>
             </div>
             <div className={styles.metricDivider} />
             <div className={styles.metric}>
               <span className={styles.metricValue}>15k+</span>
-              <span className={styles.metricLabel}>Happy Passengers</span>
+              <span className={styles.metricLabel}>{t('happyPassengersMetric')}</span>
             </div>
           </div>
         </div>
@@ -218,7 +218,7 @@ export default function Home() {
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>{t('popularRoutes')}</h2>
             <p className={styles.sectionSubtitle}>
-              Frequently traveled corridors across the Ethiopian national network
+              {t('popularRoutesSubtitle')}
             </p>
           </div>
 
@@ -239,10 +239,10 @@ export default function Home() {
                 <div className={styles.routeMeta}>
                   <span className={styles.routeDuration}>
                     <Clock size={13} />
-                    {Math.floor(r.duration / 60)} hrs
+                    {Math.floor(r.duration / 60)} {t('hoursUnit')}
                   </span>
                   <span className={styles.routePrice}>
-                    from <strong>{r.price} ETB</strong>
+                    {t('from')} <strong>{r.price} ETB</strong>
                   </span>
                 </div>
               </div>
@@ -257,7 +257,7 @@ export default function Home() {
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>{t('whyTeguzh')}</h2>
             <p className={styles.sectionSubtitle}>
-              Designed specifically for effortless intercity travel in Ethiopia
+              {t('featuresSubtitle')}
             </p>
           </div>
 

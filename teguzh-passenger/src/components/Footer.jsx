@@ -26,7 +26,7 @@ export default function Footer() {
             <div className={styles.badgeRow}>
               <div className={styles.trustBadge}>
                 <Shield size={14} />
-                <span>Verified Operators</span>
+                <span>{t('verifiedOperators')}</span>
               </div>
             </div>
           </div>

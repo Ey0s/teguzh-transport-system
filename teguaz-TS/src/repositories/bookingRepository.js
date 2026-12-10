@@ -30,20 +30,20 @@ export const bookingRepository = {
   /**
    * Reserves a seat on a trip.
    */
-  async create({ passenger_id, trip_id, seat_number, total_price, booking_status = 'PENDING', expires_at = null, booking_reference, idempotency_key = null }, client = pool) {
+  async create({ passenger_id, trip_id, seat_number, boarding_city, total_price, booking_status = 'PENDING', expires_at = null, booking_reference, idempotency_key = null }, client = pool) {
     const sql = `
-      INSERT INTO bookings (passenger_id, trip_id, seat_number, total_price, booking_status, expires_at, booking_reference, idempotency_key)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-      RETURNING id, passenger_id, trip_id, seat_number, total_price, booking_status, booking_date, expires_at, booking_reference, idempotency_key, created_at, updated_at;
+      INSERT INTO bookings (passenger_id, trip_id, seat_number, boarding_city, total_price, booking_status, expires_at, booking_reference, idempotency_key)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      RETURNING id, passenger_id, trip_id, seat_number, boarding_city, total_price, booking_status, booking_date, expires_at, booking_reference, idempotency_key, created_at, updated_at;
     `;
-    const values = [passenger_id, trip_id, seat_number, total_price, booking_status, expires_at, booking_reference, idempotency_key];
+    const values = [passenger_id, trip_id, seat_number, boarding_city, total_price, booking_status, expires_at, booking_reference, idempotency_key];
     const { rows } = await client.query(sql, values);
     return rows[0];
   },
 
   async findByIdempotencyKey(passengerId, idempotencyKey, client = pool) {
     const { rows } = await client.query(
-      'SELECT id, passenger_id, trip_id, seat_number, total_price, booking_status, booking_date, expires_at, booking_reference, idempotency_key FROM bookings WHERE passenger_id = $1 AND idempotency_key = $2 LIMIT 1',
+      'SELECT id, passenger_id, trip_id, seat_number, boarding_city, total_price, booking_status, booking_date, expires_at, booking_reference, idempotency_key FROM bookings WHERE passenger_id = $1 AND idempotency_key = $2 LIMIT 1',
       [passengerId, idempotencyKey],
     );
     return rows[0] || null;
@@ -56,7 +56,7 @@ export const bookingRepository = {
     const sql = `
             SELECT b.id, b.passenger_id, b.trip_id, b.seat_number,
               COALESCE((SELECT json_agg(bs.seat_number ORDER BY bs.seat_number) FROM booking_seats bs WHERE bs.booking_id = b.id), json_build_array(b.seat_number)) AS seat_numbers,
-              b.booking_status, b.booking_date, b.expires_at, b.booking_reference, b.total_price, b.created_at, b.updated_at,
+              b.booking_status, b.booking_date, b.expires_at, b.booking_reference, b.boarding_city, b.total_price, b.created_at, b.updated_at,
                   p.user_id as passenger_user_id, u.full_name as passenger_name, u.email as passenger_email, u.phone as passenger_phone,
                   (SELECT pay.payment_method FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS payment_method,
                   (SELECT pay.payment_status FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS payment_status,
@@ -86,7 +86,7 @@ export const bookingRepository = {
     const sql = `
             SELECT b.id, b.passenger_id, b.trip_id, b.seat_number,
               COALESCE((SELECT json_agg(bs.seat_number ORDER BY bs.seat_number) FROM booking_seats bs WHERE bs.booking_id = b.id), json_build_array(b.seat_number)) AS seat_numbers,
-               b.booking_status, b.booking_date, b.booking_reference, b.total_price, b.created_at,
+               b.booking_status, b.booking_date, b.booking_reference, b.boarding_city, b.total_price, b.created_at,
                (SELECT tk.ticket_number FROM tickets tk WHERE tk.booking_id = b.id LIMIT 1) AS ticket_number,
                (SELECT tk.status FROM tickets tk WHERE tk.booking_id = b.id LIMIT 1) AS ticket_status,
               (SELECT pay.payment_method FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS payment_method,
@@ -179,7 +179,7 @@ export const bookingRepository = {
     const dataSql = `
             SELECT b.id, b.passenger_id, b.trip_id, b.seat_number,
               COALESCE((SELECT json_agg(bs.seat_number ORDER BY bs.seat_number) FROM booking_seats bs WHERE bs.booking_id = b.id), json_build_array(b.seat_number)) AS seat_numbers,
-              b.booking_status, b.booking_date, b.total_price, b.created_at,
+              b.booking_status, b.booking_date, b.boarding_city, b.total_price, b.created_at,
              (SELECT pay.payment_method FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS payment_method,
              (SELECT pay.payment_status FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS payment_status,
              (SELECT pay.transaction_reference FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS transaction_reference,
@@ -236,7 +236,7 @@ export const bookingRepository = {
     `;
     const countSql = `SELECT COUNT(*) ${baseFrom}`;
     const dataSql  = `
-      SELECT b.id, b.passenger_id, b.trip_id, b.seat_number, b.booking_status, b.booking_date, b.total_price, b.created_at,
+      SELECT b.id, b.passenger_id, b.trip_id, b.seat_number, b.boarding_city, b.booking_status, b.booking_date, b.total_price, b.created_at,
              u.full_name as passenger_name, u.phone as passenger_phone,
              (SELECT pay.payment_method FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS payment_method,
              (SELECT pay.payment_status FROM payments pay WHERE pay.booking_id = b.id LIMIT 1) AS payment_status,

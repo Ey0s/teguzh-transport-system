@@ -69,6 +69,13 @@ export const tripService = {
     if (!requesterUser) {
       throw new AppError('Authentication required.', 401);
     }
+    if (requesterUser.role === 'COMPANY_ADMIN') {
+      const companyId = requesterUser.companyId || requesterUser.company_id;
+      if (!companyId) {
+        throw new AppError('Forbidden: Your account is not linked to a company.', 403);
+      }
+      return tripRepository.findTrackableTripsForUser({ ...requesterUser, companyId });
+    }
     return tripRepository.findTrackableTripsForUser(requesterUser);
   },
 

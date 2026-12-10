@@ -110,7 +110,7 @@ export default function LiveTracking() {
   const [speed, setSpeed] = useState(72);
   const [eta, setEta] = useState('11:30 AM');
   const [delayMins, setDelayMins] = useState(10);
-  const [lastUpdated, setLastUpdated] = useState('Just now');
+  const [lastUpdated, setLastUpdated] = useState(t('justNow'));
 
   // 1. Fetch user's trackable trips on mount
   useEffect(() => {
@@ -175,13 +175,11 @@ export default function LiveTracking() {
       } catch (err) {
         if (isMounted) {
           if (err.status === 403 || err.message?.includes('Forbidden')) {
-            setAccessError(
-              err.message || 'Access Restricted: You can only track trips for which you have an active booking.'
-            );
+            setAccessError(t('trackingAccessError'));
           } else if (err.status === 401) {
-            setAccessError('Please sign in to track live bus telemetry.');
+            setAccessError(t('trackingSignInError'));
           } else {
-            setAccessError('Trip telemetry could not be loaded.');
+            setAccessError(t('trackingLoadError'));
           }
         }
       } finally {
@@ -191,7 +189,7 @@ export default function LiveTracking() {
 
     fetchTrackingTelemetry();
     return () => { isMounted = false; };
-  }, [selectedTripId]);
+  }, [selectedTripId, t]);
 
   // 3. Subtle GPS simulation drift
   useEffect(() => {
@@ -202,11 +200,11 @@ export default function LiveTracking() {
         return [nextLat, nextLng];
       });
       setSpeed(Math.floor(68 + Math.random() * 8));
-      setLastUpdated('A few seconds ago');
+      setLastUpdated(t('aFewSecondsAgo'));
     }, 4000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [t]);
 
   const handleTripSelect = (id) => {
     setSelectedTripId(id);
@@ -219,11 +217,11 @@ export default function LiveTracking() {
   const polyline = corridorStops.map((s) => [s.lat, s.lng]);
 
   // Determine user role badge text
-  let roleNotice = 'Passenger: Tracking Your Booked Trip';
+  let roleNotice = t('passengerRoleNotice');
   if (user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN') {
-    roleNotice = 'Super Admin: All National Corridors Monitoring';
+    roleNotice = t('adminRoleNotice');
   } else if (user?.role === 'COMPANY_ADMIN') {
-    roleNotice = `Company Admin: Tracking ${tracking?.company_name || 'Fleet'} Buses`;
+    roleNotice = `${t('companyRoleNotice')} ${tracking?.company_name || t('fleet')}`;
   }
 
   // State: Not Authenticated
@@ -235,22 +233,22 @@ export default function LiveTracking() {
             <div className={styles.accessRestrictedIcon}>
               <Lock size={28} />
             </div>
-            <h2>Authentication Required for Live Tracking</h2>
+            <h2>{t('trackingAuthRequired')}</h2>
             <p>
-              To ensure safety and privacy, live bus GPS tracking is restricted:
+              {t('trackingPrivacyIntro')}
               <br />
-              • <strong>Passengers</strong> can only track trips they have booked.
+              • <strong>{t('passengerPlural')}</strong> {t('trackingPassengerAccess')}
               <br />
-              • <strong>Bus Companies</strong> can track their own fleet.
+              • <strong>{t('busCompanies')}</strong> {t('trackingCompanyAccess')}
               <br />
-              • <strong>Super Admins</strong> can monitor all national corridors.
+              • <strong>{t('superAdmins')}</strong> {t('trackingAdminAccess')}
             </p>
             <div className={styles.accessActionBtns}>
               <Link to={`/login?redirect=/tracking${tripId ? `/${tripId}` : ''}`} className="btn-primary">
-                Sign In to Track
+                {t('signInToTrack')}
               </Link>
               <Link to="/search" className="btn-secondary">
-                Search Trips
+                {t('searchTripsAction')}
               </Link>
             </div>
           </div>
@@ -275,13 +273,13 @@ export default function LiveTracking() {
             <div className={styles.accessRestrictedIcon}>
               <ShieldAlert size={30} />
             </div>
-            <h2>Access Restricted</h2>
+            <h2>{t('accessRestricted')}</h2>
             <p>{accessError}</p>
 
             {trackableTrips.length > 0 ? (
               <div>
                 <p style={{ fontWeight: 600, color: '#fff', marginBottom: '12px' }}>
-                  Select one of your confirmed booked trips to track instead:
+                  {t('selectConfirmedTrip')}
                 </p>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   {trackableTrips.map((t) => (
@@ -299,10 +297,10 @@ export default function LiveTracking() {
             ) : (
               <div className={styles.accessActionBtns}>
                 <Link to="/my-bookings" className="btn-primary">
-                  View My Bookings
+                  {t('viewMyBookings')}
                 </Link>
                 <Link to="/search" className="btn-secondary">
-                  Book a New Trip
+                  {t('bookNewTrip')}
                 </Link>
               </div>
             )}
@@ -328,17 +326,16 @@ export default function LiveTracking() {
             <div className={styles.noTripsIcon}>
               <Bus size={30} />
             </div>
-            <h2>No Active Trips to Track</h2>
+            <h2>{t('noActiveTrips')}</h2>
             <p>
-              You do not currently have any active or upcoming booked trips to track.
-              Once your ticket is confirmed, your live bus location and GPS telemetry will appear here in real-time.
+              {t('noActiveTripsDescription')}
             </p>
             <div className={styles.accessActionBtns}>
               <Link to="/search" className="btn-primary">
-                Explore Ethiopian Routes
+                {t('exploreEthiopianRoutes')}
               </Link>
               <Link to="/my-bookings" className="btn-secondary">
-                My Bookings & Tickets
+                {t('myBookingsAndTickets')}
               </Link>
             </div>
           </div>
@@ -364,14 +361,14 @@ export default function LiveTracking() {
             </div>
             <span className={styles.routeHeader}>
               {tracking?.origin || 'Addis Ababa'} → {tracking?.destination || 'Hawassa'} (
-              {tracking?.company_name || 'Selam Bus'} • {tracking?.plate_number || 'ET-3-01234'})
+              {tracking?.company_name || t('busCompany')} • {tracking?.plate_number || 'ET-3-01234'})
             </span>
 
             {/* If user has multiple trackable trips, show selector */}
             {trackableTrips.length > 1 && (
               <div className={styles.tripSelectorWrap}>
                 <Layers size={13} style={{ color: 'var(--teal)' }} />
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Switch Trip:</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{t('switchTrip')}</span>
                 <select
                   value={selectedTripId}
                   onChange={(e) => handleTripSelect(e.target.value)}
@@ -394,7 +391,7 @@ export default function LiveTracking() {
             </div>
             <div className={styles.liveIndicator}>
               <span className={styles.liveDot} />
-              <span>GPS LIVE</span>
+              <span>{t('gpsLive')}</span>
             </div>
           </div>
         </div>
@@ -427,10 +424,10 @@ export default function LiveTracking() {
                 <Marker position={busPos} icon={busIcon}>
                   <Popup>
                     <div style={{ color: '#0F172A', fontWeight: 600 }}>
-                      <strong>{tracking?.company_name || 'Selam Bus'} ({tracking?.plate_number || 'ET-3-01234'})</strong><br />
-                      Speed: {speed} km/h<br />
-                      GPS: {busPos[0].toFixed(4)}, {busPos[1].toFixed(4)}<br />
-                      Next: Batu (Ziway)
+                      <strong>{tracking?.company_name || t('busCompany')} ({tracking?.plate_number || 'ET-3-01234'})</strong><br />
+                      {t('mapSpeed')} {speed} km/h<br />
+                      {t('mapGps')} {busPos[0].toFixed(4)}, {busPos[1].toFixed(4)}<br />
+                      {t('mapNext')} {corridorStops.find((stop) => stop.currentNext)?.name || t('nextStop')}
                     </div>
                   </Popup>
                 </Marker>
@@ -441,7 +438,7 @@ export default function LiveTracking() {
                     <Popup>
                       <div style={{ color: '#0F172A' }}>
                         <strong>{stop.name}</strong><br />
-                        ETA: {stop.time}
+                        {t('estimatedShort')}: {stop.time}
                       </div>
                     </Popup>
                   </Marker>
@@ -452,24 +449,24 @@ export default function LiveTracking() {
             {/* Quick telemetry HUD overlay */}
             <div className={styles.telemetryHud}>
               <div className={styles.hudItem}>
-                <span className={styles.hudLabel}>Current Speed</span>
+                <span className={styles.hudLabel}>{t('currentSpeed')}</span>
                 <span className={styles.hudVal}>{speed} <small>km/h</small></span>
               </div>
               <div className={styles.hudDivider} />
               <div className={styles.hudItem}>
-                <span className={styles.hudLabel}>Estimated Arrival</span>
+                <span className={styles.hudLabel}>{t('estimatedArrival')}</span>
                 <span className={styles.hudVal}>{eta}</span>
               </div>
               <div className={styles.hudDivider} />
               <div className={styles.hudItem}>
-                <span className={styles.hudLabel}>Punctuality</span>
+                <span className={styles.hudLabel}>{t('punctuality')}</span>
                 <span className={`${styles.hudVal} ${styles.hudDelay}`}>
-                  +{delayMins} min delay
+                  +{delayMins} {t('delayMinutes')}
                 </span>
               </div>
               <div className={styles.hudDivider} />
               <div className={styles.hudItem}>
-                <span className={styles.hudLabel}>GPS Update</span>
+                <span className={styles.hudLabel}>{t('gpsUpdate')}</span>
                 <span className={styles.hudVal}>{lastUpdated}</span>
               </div>
             </div>
@@ -485,21 +482,21 @@ export default function LiveTracking() {
                 </div>
                 <div className={styles.driverMeta}>
                   <h4 className={styles.driverName}>
-                    {tracking?.driver_name || 'Abebe Kebede'}
+                    {tracking?.driver_name || t('driver')}
                   </h4>
                   <span className={styles.driverRole}>
-                    {tracking?.company_name || 'Selam Bus'} • Certified Operator
+                    {tracking?.company_name || t('operator')} • {t('certifiedOperator')}
                   </span>
                 </div>
               </div>
               <div className={styles.busInfoRow}>
-                <span>Bus Plate: <strong>{tracking?.plate_number || 'ET-3-01234'}</strong></span>
-                <span>Type: <strong>{tracking?.bus_type || 'LUXURY_COACH'}</strong></span>
+                <span>{t('busPlate')} <strong>{tracking?.plate_number || 'ET-3-01234'}</strong></span>
+                <span>{t('busType')} <strong>{tracking?.bus_type || t('coach')}</strong></span>
               </div>
               {tracking?.driver_phone && (
                 <div style={{ marginTop: '10px', fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Phone size={13} style={{ color: 'var(--teal)' }} />
-                  <span>Dispatcher: {tracking.driver_phone}</span>
+                  <span>{t('dispatcher')} {tracking.driver_phone}</span>
                 </div>
               )}
             </div>
@@ -509,15 +506,15 @@ export default function LiveTracking() {
               <div className={styles.alertCard}>
                 <AlertTriangle size={18} />
                 <div>
-                  <strong>Traffic & Highway Advisory</strong>
-                  <p>Heavy traffic around Modjo expressway toll exit. Driver is maintaining safe speed.</p>
+                  <strong>{t('trafficAdvisory')}</strong>
+                  <p>{t('trafficAdvisoryDetails')}</p>
                 </div>
               </div>
             )}
 
             {/* Route Stops Timeline */}
             <div className={`glass-card ${styles.timelineCard}`}>
-              <h3 className={styles.timelineHeading}>Route Stops & Corridor ETA</h3>
+              <h3 className={styles.timelineHeading}>{t('routeStopsEta')}</h3>
               
               <div className={styles.stopsList}>
                 {corridorStops.map((stop, idx) => (
@@ -537,12 +534,12 @@ export default function LiveTracking() {
                     <div className={styles.stopInfo}>
                       <span className={styles.stopName}>{stop.name}</span>
                       <span className={styles.stopTime}>
-                        {stop.passed ? 'Departed' : `Est. ${stop.time}`}
+                        {stop.passed ? t('departed') : `${t('estimatedShort')} ${stop.time}`}
                       </span>
                     </div>
 
                     {stop.currentNext && (
-                      <span className={styles.nextBadge}>NEXT STOP</span>
+                      <span className={styles.nextBadge}>{t('nextStop')}</span>
                     )}
                   </div>
                 ))}

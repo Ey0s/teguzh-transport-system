@@ -6,12 +6,14 @@ import BookingsScreen from '../screens/BookingsScreen';
 import TicketsScreen from '../screens/TicketsScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import AccountScreen from '../screens/AccountScreen';
+import { useLang } from '../context/LanguageContext';
 import { colors } from '../theme/colors';
 
 const Tab = createBottomTabNavigator();
 
 export default function MainTabs({ navigation }) {
   const rootNavigation = navigation;
+  const { t } = useLang();
   return (
     <Tab.Navigator
       screenOptions={{
@@ -36,7 +38,7 @@ export default function MainTabs({ navigation }) {
     >
       <Tab.Screen
         name="Home"
-        options={{ tabBarLabel: 'Explore', tabBarIcon: ({ color, size }) => <BusFront color={color} size={size} /> }}
+        options={{ tabBarLabel: t('explore'), tabBarIcon: ({ color, size }) => <BusFront color={color} size={size} /> }}
       >
         {(props) => (
           <HomeScreen
@@ -50,22 +52,22 @@ export default function MainTabs({ navigation }) {
       <Tab.Screen
         name="Bookings"
         component={BookingsScreen}
-        options={{ tabBarLabel: 'My trips', tabBarIcon: ({ color, size }) => <BusFront color={color} size={size} /> }}
+        options={{ tabBarLabel: t('myTrips'), tabBarIcon: ({ color, size }) => <BusFront color={color} size={size} /> }}
       />
       <Tab.Screen
         name="Tickets"
         component={TicketsScreen}
-        options={{ tabBarLabel: 'Tickets', tabBarIcon: ({ color, size }) => <TicketCheck color={color} size={size} /> }}
+        options={{ tabBarLabel: t('tickets'), tabBarIcon: ({ color, size }) => <TicketCheck color={color} size={size} /> }}
       />
       <Tab.Screen
         name="Updates"
         component={NotificationsScreen}
-        options={{ tabBarLabel: 'Updates', tabBarIcon: ({ color, size }) => <Bell color={color} size={size} /> }}
+        options={{ tabBarLabel: t('updates'), tabBarIcon: ({ color, size }) => <Bell color={color} size={size} /> }}
       />
       <Tab.Screen
         name="Account"
         component={AccountScreen}
-        options={{ tabBarLabel: 'Account', tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} /> }}
+        options={{ tabBarLabel: t('account'), tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} /> }}
       />
     </Tab.Navigator>
   );

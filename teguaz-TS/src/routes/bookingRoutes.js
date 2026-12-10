@@ -20,6 +20,8 @@ router.get('/my-bookings',
 
 router.post('/payments/webhook', bookingController.paymentWebhook);
 
+router.get('/payments/mobile-return', bookingController.mobilePaymentReturn);
+
 router.get('/payments/confirm',
   authenticateToken,
   authorizeRoles('PASSENGER'),

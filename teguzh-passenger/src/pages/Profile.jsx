@@ -8,7 +8,7 @@ import styles from './Profile.module.css';
 
 export default function Profile() {
   const { user, logout } = useAuth();
-  const { t } = useLang();
+  const { t, lang } = useLang();
 
   // Change password state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -40,7 +40,7 @@ export default function Profile() {
     setPwdError(null);
 
     if (newPassword !== confirmPassword) {
-      setPwdError('New passwords do not match');
+      setPwdError(t('newPasswordsMismatch'));
       return;
     }
 
@@ -50,12 +50,12 @@ export default function Profile() {
         current_password: currentPassword,
         new_password: newPassword,
       });
-      setPwdMsg('Password updated successfully!');
+      setPwdMsg(t('passwordUpdated'));
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      setPwdError(err.message || 'Unable to update password. Please try again.');
+      setPwdError(err.message || t('passwordUpdateFailed'));
     } finally {
       setPwdLoading(false);
     }
@@ -69,7 +69,7 @@ export default function Profile() {
         <div className={styles.header}>
           <h1 className={styles.title}>{t('myProfile')}</h1>
           <p className={styles.subtitle}>
-            Manage your personal credentials, contact numbers, and security preferences.
+            {t('profileSubtitle')}
           </p>
         </div>
 
@@ -77,25 +77,25 @@ export default function Profile() {
           {/* User Card */}
           <div className={`glass-card ${styles.userCard}`}>
             <div className={styles.avatarBig}>{initial}</div>
-            <h2 className={styles.userName}>{user?.full_name || 'Passenger'}</h2>
-            <span className={styles.userRole}>Verified Passenger</span>
+            <h2 className={styles.userName}>{user?.full_name || t('passenger')}</h2>
+            <span className={styles.userRole}>{t('verifiedPassenger')}</span>
 
             <div className={styles.userInfoList}>
               <div className={styles.infoRow}>
                 <Mail size={16} />
-                <span>{user?.email || 'Email unavailable'}</span>
+                <span>{user?.email || t('emailUnavailable')}</span>
               </div>
               <div className={styles.infoRow}>
                 <Phone size={16} />
-                <span>{user?.phone || 'Phone unavailable'}</span>
+                <span>{user?.phone || t('phoneUnavailable')}</span>
               </div>
               <div className={styles.infoRow}>
                 <Calendar size={16} />
-                <span>{user?.created_at ? `Member since ${new Date(user.created_at).toLocaleDateString()}` : 'Teguzh passenger'}</span>
+                <span>{user?.created_at ? `${t('memberSinceLabel')} ${new Date(user.created_at).toLocaleDateString(lang === 'am' ? 'am-ET' : lang === 'om' ? 'om-ET' : 'en')}` : t('teguzhPassenger')}</span>
               </div>
               <div className={styles.infoRow}>
                 <ShieldCheck size={16} className={styles.verifiedIcon} />
-                <span className={styles.verifiedText}>Phone Verified</span>
+                <span className={styles.verifiedText}>{t('phoneVerified')}</span>
               </div>
             </div>
 
@@ -111,15 +111,15 @@ export default function Profile() {
             <div className={styles.statsGrid}>
               <div className={`glass-card ${styles.statBox}`}>
                 <span className={styles.statNum}>{stats.completed}</span>
-                <span className={styles.statLabel}>Completed Trips</span>
+                <span className={styles.statLabel}>{t('completedTrips')}</span>
               </div>
               <div className={`glass-card ${styles.statBox}`}>
                 <span className={styles.statNum}>Teguzh</span>
-                <span className={styles.statLabel}>Digital Travel Account</span>
+                <span className={styles.statLabel}>{t('digitalTravelAccount')}</span>
               </div>
               <div className={`glass-card ${styles.statBox}`}>
                 <span className={styles.statNum}>{stats.active}</span>
-                <span className={styles.statLabel}>Active Reservation</span>
+                <span className={styles.statLabel}>{t('activeReservation')}</span>
               </div>
             </div>
 
@@ -182,7 +182,7 @@ export default function Profile() {
                   disabled={pwdLoading}
                   className={`btn-primary ${styles.pwdBtn}`}
                 >
-                  {pwdLoading ? 'Updating...' : t('save')}
+                  {pwdLoading ? t('updating') : t('save')}
                 </button>
               </form>
             </div>

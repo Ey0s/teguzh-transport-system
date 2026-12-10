@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { BusFront, CalendarDays, Check, Clock3, MapPin, ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import { createBooking, getSeatMap, getTripDetails, payForBooking } from '../services/passenger';
+import { openChapaCheckout } from '../services/chapaCheckout';
 import { colors } from '../theme/colors';
 import { EmptyState, LoadingState, Notice, PageHeader, Panel, PassengerScreen, PrimaryButton } from '../components/PassengerUI';
 
@@ -12,9 +14,11 @@ const unavailable = (seat) => !['AVAILABLE', 'OPEN', ''].includes(String(seat.st
 export default function TripDetailsScreen({ navigation, route }) {
   const { tripId } = route.params || {};
   const { user } = useAuth();
+  const { t } = useLang();
   const [trip, setTrip] = useState(null);
   const [seatMap, setSeatMap] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
+  const [boardingCity, setBoardingCity] = useState('');
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
@@ -29,7 +33,7 @@ export default function TripDetailsScreen({ navigation, route }) {
       setTrip(tripData || null);
       setSeatMap(seatData || null);
     } catch (requestError) {
-      setError(requestError.message || 'Could not load this trip.');
+      setError(requestError.message || t('tripUnavailableHelp'));
     } finally {
       setLoading(false);
     }
@@ -52,7 +56,7 @@ export default function TripDetailsScreen({ navigation, route }) {
     setSelectedSeats((current) => {
       if (current.includes(number)) return current.filter((value) => value !== number);
       if (current.length >= 8) {
-        setNotice('You can reserve up to 8 seats at a time.');
+        setNotice(t('maxSeatsNotice'));
         return current;
       }
       setNotice('');
@@ -66,19 +70,27 @@ export default function TripDetailsScreen({ navigation, route }) {
       return;
     }
     if (!selectedSeats.length) {
-      setError('Select at least one available seat to continue.');
+      setError(t('selectSeatToContinue'));
+      return;
+    }
+    if (!boardingCity.trim()) {
+      setError(t('enterBoardingCity'));
       return;
     }
     setWorking(true);
     setError('');
     setNotice('');
     try {
-      const created = await createBooking({ tripId, seats: [...selectedSeats].sort((a, b) => a - b) });
-      if (!created?.id) throw new Error('The server did not return the reservation details.');
+      const created = await createBooking({
+        tripId,
+        seats: [...selectedSeats].sort((a, b) => a - b),
+        boardingCity: boardingCity.trim(),
+      });
+      if (!created?.id) throw new Error(t('reservationDetailsMissing'));
       setBooking(created);
-      setNotice('Seat reserved. Continue to secure checkout to confirm your ticket.');
+      setNotice(t('seatReserved'));
     } catch (requestError) {
-      setError(requestError.message || 'Could not reserve those seats. Please check availability and retry.');
+      setError(requestError.message || t('couldNotReserveSeats'));
     } finally {
       setWorking(false);
     }
@@ -90,43 +102,47 @@ export default function TripDetailsScreen({ navigation, route }) {
     try {
       const payment = await payForBooking(booking.id);
       const checkoutUrl = payment?.checkout_url || payment?.checkoutUrl || payment?.payment_url;
-      if (checkoutUrl) {
-        await Linking.openURL(checkoutUrl);
-        navigation.navigate('BookingDetails', { bookingId: booking.id });
-      } else {
-        setNotice('Payment was started. Refresh your booking history to check its status.');
+      const transactionReference = payment?.transaction_reference;
+      if (!checkoutUrl || !transactionReference) {
+        throw new Error(t('checkoutDetailsMissing'));
       }
+      await openChapaCheckout(checkoutUrl);
+      navigation.navigate('BookingDetails', {
+        bookingId: booking.id,
+        transactionReference,
+        verifyPaymentOnEntry: true,
+      });
     } catch (requestError) {
-      setError(requestError.message || 'Could not start payment. Your reservation is still available in My trips.');
+      setError(requestError.message || t('couldNotStartPayment'));
     } finally {
       setWorking(false);
     }
   };
 
   if (loading) {
-    return <PassengerScreen><PageHeader title="Trip details" onBack={() => navigation.goBack()} /><LoadingState label="Loading trip and live seat availability…" /></PassengerScreen>;
+    return <PassengerScreen><PageHeader title={t('tripDetails')} onBack={() => navigation.goBack()} /><LoadingState label={t('loadingTripSeats')} /></PassengerScreen>;
   }
 
   if (!trip) {
     return (
       <PassengerScreen>
-        <PageHeader title="Trip details" onBack={() => navigation.goBack()} />
+        <PageHeader title={t('tripDetails')} onBack={() => navigation.goBack()} />
         <Notice message={error} error />
-        <EmptyState title="Trip unavailable" detail="This trip could not be loaded. It may have sold out or been removed." action="Try again" onAction={loadTrip} />
+        <EmptyState title={t('tripUnavailable')} detail={t('tripUnavailableHelp')} action={t('tryAgain')} onAction={loadTrip} />
       </PassengerScreen>
     );
   }
 
   return (
     <PassengerScreen>
-      <PageHeader title="Choose your seats" subtitle={`${origin} to ${destination}`} onBack={() => navigation.goBack()} />
+      <PageHeader title={t('selectSeats')} subtitle={`${origin} → ${destination}`} onBack={() => navigation.goBack()} />
       <Notice message={error} error />
       <Notice message={notice} />
       <Panel style={styles.tripCard}>
         <View style={styles.tripTop}>
           <View style={styles.busIcon}><BusFront size={18} color={colors.primaryLight} /></View>
           <View style={styles.tripCompany}>
-            <Text style={styles.companyName}>{trip.company_name || trip.bus?.company?.company_name || 'Teguzh operator'}</Text>
+            <Text style={styles.companyName}>{trip.company_name || trip.bus?.company?.company_name || t('operator')}</Text>
             <Text style={styles.tripStatus}>{String(trip.trip_status || 'SCHEDULED').replaceAll('_', ' ')}</Text>
           </View>
           <Text style={styles.price}>{price.toLocaleString()} ETB</Text>
@@ -143,19 +159,19 @@ export default function TripDetailsScreen({ navigation, route }) {
           </View>
         </View>
         <View style={styles.metaRow}>
-          <View style={styles.metaItem}><CalendarDays size={14} color={colors.accentLight} /><Text style={styles.metaText}>{departureDate || 'Date not listed'}</Text></View>
-          <View style={styles.metaItem}><Clock3 size={14} color={colors.accentLight} /><Text style={styles.metaText}>{trip.bus_type || trip.bus?.bus_type || 'Coach'}</Text></View>
-          <View style={styles.metaItem}><MapPin size={14} color={colors.accentLight} /><Text style={styles.metaText}>{trip.plate_number || trip.bus?.plate_number || 'Intercity'}</Text></View>
+          <View style={styles.metaItem}><CalendarDays size={14} color={colors.accentLight} /><Text style={styles.metaText}>{departureDate || t('datePending')}</Text></View>
+          <View style={styles.metaItem}><Clock3 size={14} color={colors.accentLight} /><Text style={styles.metaText}>{trip.bus_type || trip.bus?.bus_type || t('coach')}</Text></View>
+          <View style={styles.metaItem}><MapPin size={14} color={colors.accentLight} /><Text style={styles.metaText}>{trip.plate_number || trip.bus?.plate_number || t('intercity')}</Text></View>
         </View>
       </Panel>
 
       <Panel>
         <View style={styles.sectionHeading}>
-          <View><Text style={styles.sectionTitle}>Select seats</Text><Text style={styles.helper}>Tap up to 8 available seats</Text></View>
-          <View style={styles.legend}><View style={styles.legendDot} /><Text style={styles.helper}>Available</Text></View>
+          <View><Text style={styles.sectionTitle}>{t('selectSeats')}</Text><Text style={styles.helper}>{t('seatTapHelp')}</Text></View>
+          <View style={styles.legend}><View style={styles.legendDot} /><Text style={styles.helper}>{t('available')}</Text></View>
         </View>
         {!seats.length ? (
-          <Text style={styles.helper}>Seat availability is not available for this trip.</Text>
+          <Text style={styles.helper}>{t('seatAvailabilityUnavailable')}</Text>
         ) : (
           <View style={styles.seatGrid}>
             {seats.map((seat, index) => {
@@ -169,7 +185,7 @@ export default function TripDetailsScreen({ navigation, route }) {
                   onPress={() => !blocked && toggleSeat(number)}
                   disabled={blocked || Boolean(booking)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Seat ${number}${blocked ? ', unavailable' : selected ? ', selected' : ', available'}`}
+                  accessibilityLabel={`${t('seatLabel')} ${number}${blocked ? `, ${t('notAvailable')}` : selected ? `, ${t('selected')}` : `, ${t('available')}`}`}
                 >
                   {selected ? <Check size={14} color={colors.textInverse} /> : <Text style={[styles.seatText, blocked && styles.blockedText]}>{number}</Text>}
                 </TouchableOpacity>
@@ -179,23 +195,41 @@ export default function TripDetailsScreen({ navigation, route }) {
         )}
       </Panel>
 
+      <Panel style={styles.boardingPanel}>
+        <Text style={styles.sectionTitle}>{t('whereBoard')}</Text>
+        <Text style={styles.helper}>{t('boardingCityHelp')}</Text>
+        <TextInput
+          accessibilityLabel={t('boardingCity')}
+          style={styles.cityInput}
+          value={boardingCity}
+          onChangeText={setBoardingCity}
+          placeholder={t('boardingCityPlaceholder')}
+          placeholderTextColor={colors.textMuted}
+          autoCapitalize="words"
+          maxLength={150}
+          editable={!booking}
+        />
+      </Panel>
+
       <Panel style={styles.summary}>
         <View style={styles.summaryTitleRow}>
           <ShieldCheck size={17} color={colors.primaryLight} />
-          <Text style={styles.sectionTitle}>{booking ? 'Reservation created' : 'Fare summary'}</Text>
+          <Text style={styles.sectionTitle}>{booking ? t('reservationCreated') : t('fareSummary')}</Text>
         </View>
         {booking ? (
           <>
-            <Text style={styles.summaryLine}>Reference · {booking.booking_reference || booking.reference || booking.id.slice(0, 8).toUpperCase()}</Text>
-            <Text style={styles.summaryLine}>Seats · {booking.seat_numbers?.join(', ') || selectedSeats.join(', ')}</Text>
-            <PrimaryButton title="Continue to Chapa" onPress={continueToPayment} loading={working} />
-            <PrimaryButton title="View booking" onPress={() => navigation.navigate('BookingDetails', { bookingId: booking.id })} secondary />
+            <Text style={styles.summaryLine}>{t('reference')} · {booking.booking_reference || booking.reference || booking.id.slice(0, 8).toUpperCase()}</Text>
+            <Text style={styles.summaryLine}>{t('boardingCity')} · {booking.boarding_city || boardingCity}</Text>
+            <Text style={styles.summaryLine}>{t('seats')} · {booking.seat_numbers?.join(', ') || selectedSeats.join(', ')}</Text>
+            <PrimaryButton title={t('continueToChapa')} onPress={continueToPayment} loading={working} />
+            <PrimaryButton title={t('viewBooking')} onPress={() => navigation.navigate('BookingDetails', { bookingId: booking.id })} secondary />
           </>
         ) : (
           <>
-            <Text style={styles.summaryLine}>Seats selected · {selectedSeats.length ? [...selectedSeats].sort((a, b) => a - b).join(', ') : 'None'}</Text>
-            <View style={styles.totalRow}><Text style={styles.totalLabel}>Total</Text><Text style={styles.total}>{(price * selectedSeats.length).toLocaleString()} ETB</Text></View>
-            <PrimaryButton title={user ? 'Reserve seats' : 'Sign in to reserve'} onPress={reserveSeats} loading={working} disabled={!seats.length} />
+            <Text style={styles.summaryLine}>{t('seatsSelected')} · {selectedSeats.length ? [...selectedSeats].sort((a, b) => a - b).join(', ') : t('none')}</Text>
+            <Text style={styles.summaryLine}>{t('boardingCity')} · {boardingCity.trim() || t('enterBoardingCityAbove')}</Text>
+            <View style={styles.totalRow}><Text style={styles.totalLabel}>{t('total')}</Text><Text style={styles.total}>{(price * selectedSeats.length).toLocaleString()} ETB</Text></View>
+            <PrimaryButton title={user ? t('reserveSeats') : t('signInToReserve')} onPress={reserveSeats} loading={working} disabled={!seats.length || !boardingCity.trim()} />
           </>
         )}
       </Panel>
@@ -232,6 +266,8 @@ const styles = StyleSheet.create({
   seatText: { color: colors.textPrimary, fontSize: 12, fontWeight: '700' },
   blockedText: { color: colors.textMuted },
   summary: { gap: 12 },
+  boardingPanel: { gap: 8 },
+  cityInput: { borderWidth: 1, borderColor: colors.borderLight, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11, color: colors.textPrimary, backgroundColor: colors.bgCardHover, fontSize: 13 },
   summaryTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   summaryLine: { color: colors.textSecondary, fontSize: 12 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 },

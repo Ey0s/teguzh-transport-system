@@ -75,6 +75,7 @@ export const ticketService = {
           used_at:          updatedTicket.used_at,
           passenger_name:   ticket.passenger_name,
           seat_number:      ticket.seat_number,
+          boarding_city:    ticket.boarding_city,
           origin:           ticket.origin,
           destination:      ticket.destination,
           departure_time:   ticket.departure_time,

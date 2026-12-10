@@ -55,7 +55,8 @@ function parseLocalDate(str) {
 
 function formatDisplayDate(str, lang) {
   const d = parseLocalDate(str);
-  return d.toLocaleDateString(lang === 'am' ? 'am-ET' : 'en', {
+  const locale = lang === 'am' ? 'am-ET' : lang === 'om' ? 'om-ET' : 'en';
+  return d.toLocaleDateString(locale, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -67,12 +68,12 @@ function formatTime(value) {
   return String(value).slice(0, 5);
 }
 
-function formatDuration(minutes) {
+function formatDuration(minutes, t) {
   const n = Number(minutes);
   if (!Number.isFinite(n) || n <= 0) return null;
   const h = Math.floor(n / 60);
   const m = n % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
+  return m ? `${h}${t('hrs')} ${m}${t('minutes')}` : `${h}${t('hrs')}`;
 }
 
 function formatPrice(value) {
@@ -80,17 +81,12 @@ function formatPrice(value) {
   return Number.isFinite(n) ? `${n.toLocaleString()} ETB` : '—';
 }
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April',
-  'May', 'June', 'July', 'August',
-  'September', 'October', 'November', 'December',
-];
-const DAY_LETTERS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const QUICK_DESTINATIONS = ['Hawassa', 'Bahir Dar', 'Adama', 'Gondar', 'Dire Dawa'];
 
 // ─── Calendar component ───────────────────────────────────────────────────────
 
 function CalendarPicker({ value, onSelect, onClose }) {
+  const { t, lang } = useLang();
   const today = localDate(new Date());
   const initial = parseLocalDate(value || today);
   const [viewYear, setViewYear]   = useState(initial.getFullYear());
@@ -127,6 +123,11 @@ function CalendarPicker({ value, onSelect, onClose }) {
     if (!d) return false;
     return localDate(new Date(viewYear, viewMonth, d)) === today;
   };
+  const locale = lang === 'am' ? 'am-ET' : lang === 'om' ? 'om-ET' : 'en';
+  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+  const dayLabels = Array.from({ length: 7 }, (_, index) => (
+    new Date(2024, 0, 7 + index).toLocaleDateString(locale, { weekday: 'short' }).slice(0, 2)
+  ));
 
   return (
     <View style={cal.container}>
@@ -136,7 +137,7 @@ function CalendarPicker({ value, onSelect, onClose }) {
           <ChevronLeft size={18} color={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={cal.monthLabel}>
-          {MONTH_NAMES[viewMonth]} {viewYear}
+          {monthLabel}
         </Text>
         <TouchableOpacity style={cal.navBtn} onPress={goFwd}>
           <ChevronRight size={18} color={colors.textPrimary} />
@@ -145,7 +146,7 @@ function CalendarPicker({ value, onSelect, onClose }) {
 
       {/* day letters */}
       <View style={cal.dayRow}>
-        {DAY_LETTERS.map(l => (
+        {dayLabels.map(l => (
           <Text key={l} style={cal.dayLetter}>{l}</Text>
         ))}
       </View>
@@ -188,7 +189,7 @@ function CalendarPicker({ value, onSelect, onClose }) {
       {/* confirm */}
       <TouchableOpacity style={cal.confirmBtn} onPress={onClose}>
         <Check size={15} color={colors.textInverse} />
-        <Text style={cal.confirmText}>Confirm date</Text>
+        <Text style={cal.confirmText}>{t('confirmDate')}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -297,8 +298,8 @@ const cal = StyleSheet.create({
 
 // ─── Trip card ────────────────────────────────────────────────────────────────
 
-function TripCard({ trip, fadeIn, onSelect }) {
-  const dur = formatDuration(trip.estimated_duration);
+function TripCard({ trip, fadeIn, onSelect, t }) {
+  const dur = formatDuration(trip.estimated_duration, t);
 
   return (
     <Animated.View style={[styles.tripCard, fadeIn && { opacity: fadeIn }]}>
@@ -318,7 +319,7 @@ function TripCard({ trip, fadeIn, onSelect }) {
         {trip.available_seats > 0 && (
           <View style={styles.tcSeatsBadge}>
             <Zap size={9} color={colors.success} />
-            <Text style={styles.tcSeatsText}>{trip.available_seats} left</Text>
+            <Text style={styles.tcSeatsText}>{trip.available_seats} {t('seatsLeft')}</Text>
           </View>
         )}
       </View>
@@ -348,11 +349,11 @@ function TripCard({ trip, fadeIn, onSelect }) {
 
       {/* footer: price */}
       <View style={styles.tcFooter}>
-        <Text style={styles.tcPriceLabel}>per person</Text>
+        <Text style={styles.tcPriceLabel}>{t('perPerson')}</Text>
         <Text style={styles.tcPrice}>{formatPrice(trip.price)}</Text>
       </View>
       <TouchableOpacity style={styles.bookTripButton} onPress={onSelect} accessibilityRole="button">
-        <Text style={styles.bookTripText}>Choose seats</Text>
+        <Text style={styles.bookTripText}>{t('chooseSeats')}</Text>
         <ArrowRight size={15} color={colors.textInverse} />
       </TouchableOpacity>
     </Animated.View>
@@ -426,7 +427,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
       } catch (error) {
         if (active) {
           setRouteSuggestions([]);
-          setSuggestionError(error.message || 'Could not load city suggestions.');
+          setSuggestionError(error.message || t('citySuggestionsFailed'));
         }
       }
     }, 250);
@@ -435,16 +436,16 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
       active = false;
       clearTimeout(timeout);
     };
-  }, [activeSuggestionField, origin, destination]);
+  }, [activeSuggestionField, origin, destination, t]);
 
   const handleSearch = async () => {
     const o = origin.trim(), d = destination.trim();
     if (!o || !d) {
-      Alert.alert('Add your route', 'Enter both a departure city and destination.');
+      Alert.alert(t('addRouteTitle'), t('addRouteMessage'));
       return;
     }
     if (o.toLowerCase() === d.toLowerCase()) {
-      Alert.alert('Same city', 'Departure and destination must be different.');
+      Alert.alert(t('sameCityTitle'), t('sameCityMessage'));
       return;
     }
     setSearching(true); setSearchError(''); setHasSearched(true);
@@ -454,7 +455,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
       triggerFade();
     } catch (err) {
       setTrips([]);
-      setSearchError(err.message || 'Could not load trips. Please try again.');
+      setSearchError(err.message || t('couldNotLoadTrips'));
     } finally {
       setSearching(false);
     }
@@ -463,9 +464,9 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
   const handleAccountPress = () => {
     if (!user) { onLoginPress(); return; }
     if (onAccountPress) { onAccountPress(); return; }
-    Alert.alert(user.full_name || 'Your account', user.phone || user.email || 'Signed in', [
-      { text: 'Close', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: logout },
+    Alert.alert(user.full_name || t('yourAccount'), user.phone || user.email || t('signedIn'), [
+      { text: t('close'), style: 'cancel' },
+      { text: t('signOut'), style: 'destructive', onPress: logout },
     ]);
   };
 
@@ -477,7 +478,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
 
   const isDateToday    = travelDate === today;
   const isDateTomorrow = travelDate === tomorrow;
-  const dateLabel = isDateToday ? 'Today' : isDateTomorrow ? 'Tomorrow' : formatDisplayDate(travelDate, lang);
+  const dateLabel = isDateToday ? t('today') : isDateTomorrow ? t('tomorrow') : formatDisplayDate(travelDate, lang);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top','left','right']}>
@@ -495,13 +496,13 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
             </LinearGradient>
             <View>
               <Text style={styles.brandName}>teguzh</Text>
-              <Text style={styles.brandSub}>ተጓዥ · TRAVEL WITH EASE</Text>
+              <Text style={styles.brandSub}>{t('brandSub')}</Text>
             </View>
           </View>
 
           <View style={styles.headerRight}>
-            <TouchableOpacity style={styles.langPill} onPress={toggleLang}>
-              <Text style={styles.langText}>{lang === 'en' ? 'አማ' : 'EN'}</Text>
+            <TouchableOpacity style={styles.langPill} onPress={toggleLang} accessibilityRole="button" accessibilityLabel={t('switchLanguage')}>
+              <Text style={styles.langText}>{lang === 'en' ? 'አማ' : lang === 'am' ? 'ORO' : 'EN'}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.avatar} onPress={handleAccountPress}>
               {user
@@ -526,22 +527,22 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
           />
           <View style={styles.heroBadge}>
             <View style={styles.livePulse} />
-            <Text style={styles.badgeText}>REAL-TIME BOOKINGS</Text>
+            <Text style={styles.badgeText}>{t('liveBookings')}</Text>
           </View>
           <Text style={styles.heroGreeting}>
-            {firstName ? `Good day, ${firstName}` : 'Where to next?'}
+            {firstName ? `${t('goodDay')}, ${firstName}` : t('welcomeGuest')}
           </Text>
           <Text style={styles.heroHead}>
-            Travel further.{'\n'}
-            <Text style={styles.heroAccent}>Arrive happier.</Text>
+            {t('heroLineOne')}{'\n'}
+            <Text style={styles.heroAccent}>{t('heroLineTwo')}</Text>
           </Text>
           <Text style={styles.heroSub}>
-            Trusted intercity buses across Ethiopia — booked in seconds.
+            {t('heroDescription')}
           </Text>
 
           {/* stat pills */}
           <View style={styles.statRow}>
-            {[['100+', 'Daily trips'], ['25+', 'Cities'], ['99%', 'On-time']].map(([val, lab]) => (
+            {[['100+', t('dailyTripsShort')], ['25+', t('citiesShort')], ['99%', t('onTimeShort')]].map(([val, lab]) => (
               <View key={lab} style={styles.statPill}>
                 <Text style={styles.statVal}>{val}</Text>
                 <Text style={styles.statLab}>{lab}</Text>
@@ -554,7 +555,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
         <View style={styles.card}>
           {/* card eyebrow */}
           <View style={styles.cardHead}>
-            <Text style={styles.cardTitle}>Find your bus</Text>
+            <Text style={styles.cardTitle}>{t('findBus')}</Text>
             <View style={styles.cardIconWrap}>
               <Search size={15} color={colors.primaryLight} />
             </View>
@@ -567,12 +568,12 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
               <Animated.View style={[styles.routeField, { borderColor: originBorder }]}>
                 <MapPin size={15} color={colors.primaryLight} />
                 <View style={styles.fieldInner}>
-                  <Text style={styles.fieldLabel}>From</Text>
+                  <Text style={styles.fieldLabel}>{t('from')}</Text>
                   <TextInput
                     style={styles.fieldInput}
                     value={origin}
                     onChangeText={(value) => { setOrigin(value); setActiveSuggestionField('origin'); }}
-                    placeholder="Departure city"
+                    placeholder={t('departureCity')}
                     placeholderTextColor={colors.textMuted}
                     returnKeyType="next"
                     onFocus={() => { animFocus(originFocus, true); setActiveSuggestionField('origin'); }}
@@ -588,12 +589,12 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
               <Animated.View style={[styles.routeField, { borderColor: destBorder }]}>
                 <MapPin size={15} color={colors.accent} />
                 <View style={styles.fieldInner}>
-                  <Text style={styles.fieldLabel}>To</Text>
+                  <Text style={styles.fieldLabel}>{t('to')}</Text>
                   <TextInput
                     style={styles.fieldInput}
                     value={destination}
                     onChangeText={(value) => { setDestination(value); setActiveSuggestionField('destination'); }}
-                    placeholder="Destination city"
+                    placeholder={t('destinationCity')}
                     placeholderTextColor={colors.textMuted}
                     returnKeyType="search"
                     onSubmitEditing={handleSearch}
@@ -637,7 +638,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
             <TouchableOpacity style={styles.optBtn} onPress={() => setShowCal(true)}>
               <CalendarDays size={15} color={colors.accent} />
               <View style={styles.optInner}>
-                <Text style={styles.optLabel}>Date</Text>
+                <Text style={styles.optLabel}>{t('date')}</Text>
                 <Text style={styles.optValue}>{dateLabel}</Text>
               </View>
             </TouchableOpacity>
@@ -647,8 +648,8 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
             <View style={styles.optBtn}>
               <Users size={15} color={colors.accent} />
               <View style={styles.optInner}>
-                <Text style={styles.optLabel}>Passengers</Text>
-                <Text style={styles.optValue}>{passengers} {passengers === 1 ? 'person' : 'people'}</Text>
+                <Text style={styles.optLabel}>{t('passengers')}</Text>
+                <Text style={styles.optValue}>{passengers} {passengers === 1 ? t('person') : t('people')}</Text>
               </View>
               <View style={styles.stepper}>
                 <TouchableOpacity style={styles.stepBtn} onPress={() => setPassengers(p => Math.max(1, p-1))}>
@@ -663,7 +664,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
 
           {/* quick date chips */}
           <View style={styles.chipRow}>
-            {[['Today', today], ['Tomorrow', tomorrow]].map(([label, val]) => (
+            [[t('today'), today], [t('tomorrow'), tomorrow]].map(([label, val]) => (
               <TouchableOpacity
                 key={label}
                 style={[styles.chip, travelDate === val && styles.chipActive]}
@@ -679,7 +680,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
             >
               <CalendarDays size={11} color={!isDateToday && !isDateTomorrow ? colors.primaryLight : colors.textMuted} />
               <Text style={[styles.chipText, !isDateToday && !isDateTomorrow && styles.chipTextActive]}>
-                {!isDateToday && !isDateTomorrow ? formatDisplayDate(travelDate, lang) : 'Pick date'}
+                {!isDateToday && !isDateTomorrow ? formatDisplayDate(travelDate, lang) : t('pickDate')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -696,7 +697,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
                 ? <ActivityIndicator color="#fff" size="small" />
                 : <>
                     <Search size={17} color="#fff" />
-                    <Text style={styles.searchBtnText}>Search Buses</Text>
+                    <Text style={styles.searchBtnText}>{t('searchBusesAction')}</Text>
                     <ChevronRight size={17} color="rgba(255,255,255,0.6)" />
                   </>
               }
@@ -707,7 +708,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
         {/* ── quick destinations ────────────────────────────────────────── */}
         <View style={styles.section}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>Popular destinations</Text>
+            <Text style={styles.sectionTitle}>{t('popularDestinations')}</Text>
             <MapPin size={15} color={colors.accent} />
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.destList}>
@@ -728,7 +729,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
           <View style={styles.section}>
             <View style={styles.sectionHead}>
               <View>
-                <Text style={styles.sectionTitle}>Available buses</Text>
+                <Text style={styles.sectionTitle}>{t('availableBuses')}</Text>
                 <Text style={styles.sectionSub}>{origin} → {destination} · {formatDisplayDate(travelDate, lang)}</Text>
               </View>
               {trips.length > 0 && (
@@ -741,14 +742,14 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
             {searching ? (
               <View style={styles.stateBox}>
                 <ActivityIndicator color={colors.primaryLight} />
-                <Text style={styles.stateText}>Finding the best trips…</Text>
+                <Text style={styles.stateText}>{t('searchingTrips')}</Text>
               </View>
             ) : searchError ? (
               <View style={styles.stateBox}>
                 <CircleAlert size={22} color={colors.danger} />
                 <Text style={styles.stateText}>{searchError}</Text>
                 <TouchableOpacity onPress={handleSearch}>
-                  <Text style={styles.retryText}>Try again</Text>
+                  <Text style={styles.retryText}>{t('tryAgain')}</Text>
                 </TouchableOpacity>
               </View>
             ) : trips.length ? (
@@ -757,6 +758,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
                   key={trip.id || `${trip.departure_time}-${i}`}
                   trip={trip}
                   fadeIn={fadeAnim}
+                  t={t}
                   onSelect={() => onTripPress?.(trip.id)}
                 />
               ))
@@ -765,8 +767,8 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
                 <View style={styles.emptyIconBox}>
                   <BusFront size={22} color={colors.textMuted} />
                 </View>
-                <Text style={styles.emptyTitle}>No trips on this day</Text>
-                <Text style={styles.stateText}>Try another date or route.</Text>
+                <Text style={styles.emptyTitle}>{t('noTripsOnDay')}</Text>
+                <Text style={styles.stateText}>{t('tryAnotherDate')}</Text>
               </View>
             )}
           </View>
@@ -775,19 +777,19 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
         {/* ── popular routes ────────────────────────────────────────────── */}
         <View style={styles.section}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>Popular routes</Text>
+            <Text style={styles.sectionTitle}>{t('popularRoutes')}</Text>
             <ArrowRight size={15} color={colors.accent} />
           </View>
 
           {popularLoading ? (
             <View style={styles.loadingRow}>
               <ActivityIndicator size="small" color={colors.primaryLight} />
-              <Text style={styles.stateText}>Loading routes…</Text>
+              <Text style={styles.stateText}>{t('popularRoutesLoading')}</Text>
             </View>
           ) : popularError ? (
             <TouchableOpacity style={styles.retryCard} onPress={loadPopularRoutes}>
-              <Text style={styles.stateText}>Could not load routes.</Text>
-              <Text style={styles.retryText}>Retry</Text>
+              <Text style={styles.stateText}>{t('couldNotLoadRoutes')}</Text>
+              <Text style={styles.retryText}>{t('retry')}</Text>
             </TouchableOpacity>
           ) : popularRoutes.slice(0, 5).map((route, i) => (
             <TouchableOpacity
@@ -808,13 +810,13 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
                 {(route.duration || route.estimated_duration) ? (
                   <View style={styles.routeRowMeta}>
                     <Clock3 size={11} color={colors.textMuted} />
-                    <Text style={styles.routeMetaText}>{formatDuration(route.duration || route.estimated_duration)}</Text>
+                    <Text style={styles.routeMetaText}>{formatDuration(route.duration || route.estimated_duration, t)}</Text>
                   </View>
                 ) : null}
               </View>
               {route.price ? (
                 <View style={styles.routeRowPrice}>
-                  <Text style={styles.routeFrom}>from</Text>
+                  <Text style={styles.routeFrom}>{t('fromPrice')}</Text>
                   <Text style={styles.routePrice}>{formatPrice(route.price)}</Text>
                 </View>
               ) : (
@@ -830,14 +832,14 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
             <ShieldCheck size={16} color={colors.primaryLight} />
           </View>
           <View style={styles.trustCopy}>
-            <Text style={styles.trustTitle}>Travel with confidence</Text>
-            <Text style={styles.trustSub}>Secure bookings and support whenever you need it.</Text>
+            <Text style={styles.trustTitle}>{t('trustTitle')}</Text>
+            <Text style={styles.trustSub}>{t('trustMessage')}</Text>
           </View>
         </View>
 
         {/* ── footer ────────────────────────────────────────────────────── */}
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Travel across Ethiopia with Teguzh · ተጓዥ</Text>
+          <Text style={styles.footerText}>{t('appRoad')}</Text>
         </View>
       </ScrollView>
 
@@ -852,7 +854,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
           <Pressable style={styles.modalSheet} onPress={e => e.stopPropagation()}>
             <View style={styles.modalHandle} />
             <View style={styles.modalHeaderRow}>
-              <Text style={styles.modalTitle}>Select travel date</Text>
+              <Text style={styles.modalTitle}>{t('selectTravelDate')}</Text>
               <TouchableOpacity
                 style={styles.modalClose}
                 onPress={() => setShowCal(false)}

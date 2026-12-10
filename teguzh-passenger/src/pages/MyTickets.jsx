@@ -48,20 +48,22 @@ export default function MyTickets() {
     const tData = normalizeTicket(ticket);
     const text = `
 =========================================
-          TEGUZH DIGITAL TICKET
+          ${t('digitalBoardingPass')}
 =========================================
-Ticket Number: ${tData.ticket_number}
-Status: ${tData.status}
-Issued: ${tData.issued_at}
+${t('ticketNumber')}: ${tData.ticket_number}
+${t('statusLabel')}: ${tData.status}
+${t('issued')}: ${tData.issued_at}
 
-Route: ${tData.origin} -> ${tData.destination}
-Departure: ${tData.departure_date} at ${tData.departure_time}
-Seats: #${tData.seat_number}
-Bus Operator: ${tData.company_name}
-Plate Number: ${tData.plate_number || 'N/A'}
-Total Fare: ${tData.total_price} ETB
+${t('route')}: ${tData.origin} -> ${tData.destination}
+${t('boardingCity')}: ${tData.boarding_city}
+${t('departureTime')}: ${tData.departure_date} at ${tData.departure_time}
+${t('seatsLabel')}: #${tData.seat_number}
+${t('certifiedOperator')}: ${tData.company_name}
+${t('busPlate')}: ${tData.plate_number || 'N/A'}
 
-Show this pass with valid photo ID at departure.
+${t('totalPrice')}: ${tData.total_price} ETB
+
+${t('boardingQrHint')}
 =========================================
     `.trim();
 
@@ -140,17 +142,17 @@ Show this pass with valid photo ID at departure.
         <div className={styles.header}>
           <h1 className={styles.title}>{t('myTickets')}</h1>
           <p className={styles.subtitle}>
-            Your verified digital boarding passes with quick-scan QR codes.
+            {t('ticketsSubtitle')}
           </p>
         </div>
 
         {loading ? (
-          <LoadingSpinner fullPage text="Loading your e-tickets..." />
+          <LoadingSpinner fullPage text={t('loadingETickets')} />
         ) : tickets.length === 0 ? (
           <div className={`glass-card ${styles.emptyState}`}>
             <Ticket size={48} className={styles.emptyIcon} />
-            <h3>No Active Tickets</h3>
-            <p>You don't have any tickets issued yet.</p>
+            <h3>{t('noActiveTickets')}</h3>
+            <p>{t('noTicketsIssued')}</p>
           </div>
         ) : (
           <div className={styles.ticketsGrid}>
@@ -183,17 +185,22 @@ Show this pass with valid photo ID at departure.
                       </div>
                     </div>
 
+                    <div className={styles.boardingCity}>
+                      <span>{t('boardingCity')}</span>
+                      <strong>{ticket.boarding_city}</strong>
+                    </div>
+
                     <div className={styles.metaRow}>
                       <div>
                         <span className={styles.metaLabel}>{t('date')}</span>
                         <span className={styles.metaVal}>{ticket.departure_date}</span>
                       </div>
                       <div>
-                        <span className={styles.metaLabel}>Seats</span>
+                        <span className={styles.metaLabel}>{t('seats')}</span>
                         <span className={styles.metaSeat}>#{ticket.seat_number}</span>
                       </div>
                       <div>
-                        <span className={styles.metaLabel}>Fare</span>
+                        <span className={styles.metaLabel}>{t('fare')}</span>
                         <span className={styles.metaRef}>{ticket.total_price} ETB</span>
                       </div>
                     </div>
@@ -220,7 +227,7 @@ Show this pass with valid photo ID at departure.
                         className={`btn-primary ${styles.qrBtn}`}
                       >
                         <QrCode size={16} />
-                        <span>QR Pass</span>
+                        <span>{t('qrPass')}</span>
                       </button>
 
                       <button
@@ -229,7 +236,7 @@ Show this pass with valid photo ID at departure.
                         className={`btn-secondary ${styles.downloadBtn}`}
                       >
                         <Download size={14} />
-                        <span>Receipt</span>
+                        <span>{t('receipt')}</span>
                       </button>
 
                       <button
@@ -238,7 +245,7 @@ Show this pass with valid photo ID at departure.
                         className={`btn-secondary ${styles.downloadBtn}`}
                       >
                         <Download size={14} />
-                        <span>PDF</span>
+                        <span>{t('pdf')}</span>
                       </button>
                     </div>
                   </div>
@@ -252,14 +259,14 @@ Show this pass with valid photo ID at departure.
         <Modal
           isOpen={!!selectedTicket}
           onClose={() => setSelectedTicket(null)}
-          title="Boarding Pass QR Code"
+          title={t('boardingPassQrTitle')}
         >
           <div className={styles.qrModal}>
             <div className={styles.qrContainer}>
               <img
                 className={styles.modalQr}
                 src={selectedTicket ? qrCodes[selectedTicket.id] : undefined}
-                alt="Ticket QR code"
+                alt={t('ticketQrAlt')}
               />
             </div>
 
@@ -268,7 +275,7 @@ Show this pass with valid photo ID at departure.
             </span>
 
             <p className={styles.scanNotice}>
-              Conductor will scan this screen directly at boarding gate.
+              {t('conductorScanInfo')}
             </p>
           </div>
         </Modal>

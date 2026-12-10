@@ -23,11 +23,11 @@ export default function Notifications() {
             <div className={styles.titleWrap}>
               <h1 className={styles.title}>{t('notifications')}</h1>
               {unreadCount > 0 && (
-                <span className={styles.unreadBadge}>{unreadCount} new</span>
+                <span className={styles.unreadBadge}>{unreadCount} {t('new')}</span>
               )}
             </div>
             <p className={styles.subtitle}>
-              Trip alerts, departure reminders, and reservation status updates.
+              {t('notificationsSubtitle')}
             </p>
           </div>
 
@@ -52,7 +52,7 @@ export default function Notifications() {
               className={`${styles.filterPill} ${filterType === type ? styles.filterActive : ''}`}
               onClick={() => setFilterType(type)}
             >
-              {type === 'ALL' ? t('allNotifications') : type}
+              {type === 'ALL' ? t('allNotifications') : t(`${type.toLowerCase()}Type`)}
             </button>
           ))}
         </div>
@@ -62,7 +62,7 @@ export default function Notifications() {
           <div className={`glass-card ${styles.emptyState}`}>
             <Bell size={44} className={styles.emptyIcon} />
             <h3>{t('noNotifications')}</h3>
-            <p>You're all caught up with your travel alerts and receipts.</p>
+            <p>{t('caughtUpNotifications')}</p>
           </div>
         ) : (
           <div className={styles.notifList}>

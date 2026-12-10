@@ -15,6 +15,14 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useLang } from '../context/LanguageContext.jsx';
 import styles from './BookingConfirmation.module.css';
 
+function boardingCityFingerprint(city) {
+  let hash = 2166136261;
+  for (const character of city.toLowerCase()) {
+    hash = Math.imul(hash ^ character.codePointAt(0), 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 export default function BookingConfirmation() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -31,6 +39,7 @@ export default function BookingConfirmation() {
   }
   const trip = draft?.trip || null;
   const selectedSeats = draft?.selectedSeats || [];
+  const boardingCity = draft?.boardingCity || trip?.origin || '';
   const totalPrice = draft?.totalPrice || (trip?.price || 0) * selectedSeats.length;
 
   // Passenger details
@@ -74,9 +83,10 @@ export default function BookingConfirmation() {
     try {
       const bookingData = createdBooking || (await bookingsApi.create({
         trip_id: trip.id,
+        boarding_city: boardingCity,
         seat_numbers: selectedSeats,
         payment_method: paymentMethod,
-        idempotency_key: `passenger-${trip.id}-${[...selectedSeats].sort((a, b) => a - b).join('-')}`,
+        idempotency_key: `passenger-${trip.id}-${boardingCityFingerprint(boardingCity)}-${[...selectedSeats].sort((a, b) => a - b).join('-')}`,
       })).data?.booking;
       setCreatedBooking(bookingData);
 
@@ -90,9 +100,9 @@ export default function BookingConfirmation() {
         window.location.assign(payment.checkout_url);
         return;
       }
-      throw new Error('The payment provider did not return a checkout URL.');
+      throw new Error(t('paymentUrlMissing'));
     } catch (err) {
-      setError(err.message || 'Unable to start payment. Your reservation remains pending while it is within the hold window.');
+      setError(err.message || t('paymentStartError'));
     } finally {
       setProcessing(false);
     }
@@ -102,19 +112,20 @@ export default function BookingConfirmation() {
     const ref = confirmedBooking?.reference || createdBooking?.reference || 'Teguzh';
     const text = `
 =========================================
-          TEGUZH (ተጓዥ) RECEIPT
+          ${t('receiptTitle')}
 =========================================
-Booking Reference: ${ref}
-Passenger: ${passengerName} (${passengerPhone})
-Trip: ${trip?.origin} -> ${trip?.destination}
-Date: ${trip?.departure_date} at ${trip?.departure_time}
-Seats: ${selectedSeats.join(', ')}
-Total: ${totalPrice} ETB
-Payment Method: ${paymentMethod}
-Status: ${confirmedBooking?.booking_status || createdBooking?.booking_status || 'PENDING'}
+${t('bookingRef')}: ${ref}
+${t('passengerLabel')}: ${passengerName} (${passengerPhone})
+${t('tripLabel')}: ${trip?.origin} -> ${trip?.destination}
+${t('boardingCity')}: ${boardingCity}
+${t('dateLabel')}: ${trip?.departure_date} at ${trip?.departure_time}
+${t('seatsLabel')}: ${selectedSeats.join(', ')}
+${t('totalLabel')}: ${totalPrice} ETB
+${t('paymentMethodLabel')}: ${paymentMethod}
+${t('statusLabel')}: ${confirmedBooking?.booking_status || createdBooking?.booking_status || 'PENDING'}
 
-Thank you for traveling with Teguzh!
-Customer Support: support@teguzh.et
+${t('thankYouTravel')}
+${t('customerSupport')}: support@teguzh.et
 =========================================
     `.trim();
 
@@ -137,9 +148,9 @@ Customer Support: support@teguzh.et
               <CheckCircle size={44} />
             </div>
 
-            <h1 className={styles.successTitle}>{confirmedBooking?.booking_status === 'PENDING' ? 'Reservation created' : t('bookingConfirmed')}</h1>
+            <h1 className={styles.successTitle}>{confirmedBooking?.booking_status === 'PENDING' ? t('reservationCreated') : t('bookingConfirmed')}</h1>
             <p className={styles.successSubtitle}>
-              Your reservation is confirmed only after payment verification. Check My Bookings for the latest status.
+              {t('paymentVerificationNote')}
             </p>
 
             <div className={styles.refBox}>
@@ -182,7 +193,7 @@ Customer Support: support@teguzh.et
 
               <Link to="/my-bookings" className="btn-primary">
                 <Ticket size={16} />
-                  <span>View booking</span>
+                  <span>{t('viewBooking')}</span>
               </Link>
             </div>
           </div>
@@ -197,9 +208,9 @@ Customer Support: support@teguzh.et
       <div className={`page ${styles.confirmPage}`}>
         <div className="container">
           <div className={`glass-card ${styles.successCard}`}>
-            <h1 className={styles.successTitle}>Booking details are missing</h1>
-            <p className={styles.successSubtitle}>Select a trip and seats before continuing to checkout.</p>
-            <Link to="/" className="btn-primary">Search trips</Link>
+            <h1 className={styles.successTitle}>{t('missingBookingDetails')}</h1>
+            <p className={styles.successSubtitle}>{t('missingBookingDescription')}</p>
+            <Link to="/" className="btn-primary">{t('searchTripsAction')}</Link>
           </div>
         </div>
       </div>
@@ -218,7 +229,7 @@ Customer Support: support@teguzh.et
           <div className={styles.holdTimer}>
             <Clock size={16} />
             <span>
-              Seats held for: <strong>{formatTimer(timeLeft)}</strong>
+              {t('seatsHeldFor')} <strong>{formatTimer(timeLeft)}</strong>
             </span>
           </div>
         </div>
@@ -228,7 +239,7 @@ Customer Support: support@teguzh.et
           <div className={styles.formCol}>
             {/* Passenger Info */}
             <div className={`glass-card ${styles.card}`}>
-              <h2 className={styles.cardHeading}>Passenger Information</h2>
+              <h2 className={styles.cardHeading}>{t('passengerInformation')}</h2>
               <div className={styles.formFields}>
                 <div className={styles.inputGroup}>
                   <label className={styles.label}>{t('fullName')}</label>
@@ -237,7 +248,7 @@ Customer Support: support@teguzh.et
                     required
                     value={passengerName}
                     onChange={(e) => setPassengerName(e.target.value)}
-                    placeholder="Enter full name"
+                    placeholder={t('enterFullName')}
                   />
                 </div>
 
@@ -284,8 +295,8 @@ Customer Support: support@teguzh.et
                     <CreditCard size={22} className={styles.chapaIcon} />
                   </div>
                   <div className={styles.payTextWrap}>
-                    <span className={styles.payTitle}>Chapa (Cards & Banks)</span>
-                    <span className={styles.paySub}>Visa, Mastercard & Local Bank accounts</span>
+                    <span className={styles.payTitle}>{t('chapaCardsBanks')}</span>
+                    <span className={styles.paySub}>{t('visaMastercardBanks')}</span>
                   </div>
                 </label>
 
@@ -306,6 +317,11 @@ Customer Support: support@teguzh.et
               </div>
 
               <div className={styles.asideRow}>
+                <span>{t('boardingCity')}</span>
+                <strong>{boardingCity}</strong>
+              </div>
+
+              <div className={styles.asideRow}>
                 <span>{t('date')}</span>
                 <span>{trip?.departure_date}</span>
               </div>
@@ -316,7 +332,7 @@ Customer Support: support@teguzh.et
               </div>
 
               <div className={styles.asideRow}>
-                <span>Selected Seats</span>
+                <span>{t('selectedSeats')}</span>
                 <strong className={styles.seatPill}>
                   #{selectedSeats.join(', #')}
                 </strong>
@@ -334,7 +350,7 @@ Customer Support: support@teguzh.et
 
             <div className={styles.trustBanner}>
               <ShieldCheck size={18} />
-              <span>256-bit encrypted secure checkout</span>
+              <span>{t('secureCheckout')}</span>
             </div>
 
             {error && <div className={styles.errorBox}><AlertCircle size={16} /><span>{error}</span></div>}
@@ -344,7 +360,7 @@ Customer Support: support@teguzh.et
               disabled={processing || timeLeft === 0}
               className={`btn-primary ${styles.confirmBtn}`}
             >
-              {processing ? 'Starting secure checkout...' : createdBooking ? 'Retry payment' : t('confirmBooking')}
+              {processing ? t('startingCheckout') : createdBooking ? t('retryPayment') : t('confirmBooking')}
             </button>
           </aside>
         </form>

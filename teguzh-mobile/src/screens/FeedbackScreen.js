@@ -2,12 +2,14 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { Star } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import { createFeedback } from '../services/passenger';
 import { colors } from '../theme/colors';
 import { EmptyState, Field, Notice, PageHeader, Panel, PassengerScreen, PrimaryButton } from '../components/PassengerUI';
 
 export default function FeedbackScreen({ navigation, route }) {
   const { user } = useAuth();
+  const { t } = useLang();
   const tripId = route.params?.tripId;
   const [rating, setRating] = useState(5);
   const [message, setMessage] = useState('');
@@ -17,7 +19,7 @@ export default function FeedbackScreen({ navigation, route }) {
 
   const submit = useCallback(async () => {
     if (!tripId) {
-      setError('Open feedback from a completed trip so we can attach your review.');
+      setError(t('feedbackNeedsTrip'));
       return;
     }
     setWorking(true);
@@ -25,28 +27,28 @@ export default function FeedbackScreen({ navigation, route }) {
     setNotice('');
     try {
       await createFeedback({ tripId, rating, message: message.trim() });
-      setNotice('Thank you. Your trip feedback has been submitted.');
+      setNotice(t('feedbackSubmitted'));
       setMessage('');
     } catch (requestError) {
-      setError(requestError.message || 'Could not submit feedback.');
+      setError(requestError.message || t('couldNotSubmitFeedback'));
     } finally {
       setWorking(false);
     }
-  }, [message, rating, tripId]);
+  }, [message, rating, t, tripId]);
 
   return (
     <PassengerScreen>
-      <PageHeader title="Rate your trip" subtitle="Your feedback helps improve every journey." onBack={() => navigation.goBack()} />
+      <PageHeader title={t('rateYourTrip')} subtitle={t('feedbackSubtitle')} onBack={() => navigation.goBack()} />
       {error ? <Notice message={error} error /> : null}
       {notice ? <Notice message={notice} /> : null}
       {!user ? (
-        <EmptyState title="Sign in to leave feedback" detail="Trip reviews are connected to your passenger account." action="Sign in" onAction={() => navigation.navigate('Login')} />
+        <EmptyState title={t('signInToFeedback')} detail={t('feedbackSignInHelp')} action={t('login')} onAction={() => navigation.navigate('Login')} />
       ) : !tripId ? (
-        <EmptyState title="Choose a completed trip" detail="Open one of your completed bookings and tap “Rate this trip” to send feedback." action="My trips" onAction={() => navigation.navigate('MainTabs', { screen: 'Bookings' })} />
+        <EmptyState title={t('chooseCompletedTrip')} detail={t('chooseTripForFeedback')} action={t('myTrips')} onAction={() => navigation.navigate('MainTabs', { screen: 'Bookings' })} />
       ) : (
         <Panel style={styles.panel}>
-          <Text style={styles.heading}>How was your journey?</Text>
-          <Text style={styles.detail}>Trip reference · {tripId.slice(0, 8).toUpperCase()}</Text>
+          <Text style={styles.heading}>{t('howWasJourney')}</Text>
+          <Text style={styles.detail}>{t('tripReference')} · {tripId.slice(0, 8).toUpperCase()}</Text>
           <View style={styles.rating} accessibilityRole="radiogroup">
             {[1, 2, 3, 4, 5].map((value) => (
               <TouchableOpacity key={value} onPress={() => setRating(value)} accessibilityRole="radio" accessibilityState={{ selected: rating === value }} accessibilityLabel={`${value} star${value === 1 ? '' : 's'}`}>
@@ -54,9 +56,9 @@ export default function FeedbackScreen({ navigation, route }) {
               </TouchableOpacity>
             ))}
           </View>
-          <Text style={styles.ratingCaption}>{rating} out of 5</Text>
-          <Field label="Share more (optional)" value={message} onChangeText={setMessage} placeholder="Tell us about the ride, staff, or comfort…" multiline />
-          <PrimaryButton title="Submit feedback" onPress={submit} loading={working} />
+          <Text style={styles.ratingCaption}>{rating} {t('outOfFive')}</Text>
+          <Field label={t('shareMore')} value={message} onChangeText={setMessage} placeholder={t('feedbackPlaceholder')} multiline />
+          <PrimaryButton title={t('submitFeedback')} onPress={submit} loading={working} />
         </Panel>
       )}
     </PassengerScreen>

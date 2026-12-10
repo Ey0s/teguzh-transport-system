@@ -8,7 +8,7 @@ import styles from './Navbar.module.css';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { t, lang, toggleLang } = useLang();
+  const { t, lang, setLanguage } = useLang();
   const { unreadCount } = useNotifications();
   const [scrolled, setScrolled] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -82,10 +82,19 @@ export default function Navbar() {
         {/* Actions */}
         <div className={styles.navActions}>
           {/* Language Toggle */}
-          <button className={styles.langToggle} onClick={toggleLang} title="Switch language">
+          <label className={styles.languageSelectWrap}>
             <Globe size={14} />
-            {lang === 'en' ? 'አማ' : 'EN'}
-          </button>
+            <select
+              className={styles.langToggle}
+              value={lang}
+              onChange={(event) => setLanguage(event.target.value)}
+              aria-label={t('chooseLanguage')}
+            >
+              <option value="en">English</option>
+              <option value="am">አማርኛ</option>
+              <option value="om">Afaan Oromoo</option>
+            </select>
+          </label>
 
           {user && (
             <>

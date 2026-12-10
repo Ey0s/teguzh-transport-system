@@ -26,6 +26,7 @@ export default function TripDetail() {
   const [trip, setTrip] = useState(null);
   const [seatMap, setSeatMap] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
+  const [boardingCity, setBoardingCity] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -58,23 +59,23 @@ export default function TripDetail() {
   };
 
   const handleProceedToBooking = () => {
-    if (selectedSeats.length === 0 || !trip) return;
+    if (selectedSeats.length === 0 || !boardingCity.trim() || !trip) return;
     const price = trip.price || 450;
     const totalPrice = selectedSeats.length * price;
-    const bookingDraft = { trip, selectedSeats, totalPrice };
+    const bookingDraft = { trip, selectedSeats, totalPrice, boardingCity: boardingCity.trim() };
     sessionStorage.setItem('teguzh_pending_booking', JSON.stringify(bookingDraft));
     navigate('/booking/confirm', { state: bookingDraft });
   };
 
   if (loading) {
-    return <LoadingSpinner fullPage text="Loading trip details and seating layout..." />;
+    return <LoadingSpinner fullPage text={t('loadingTripDetails')} />;
   }
 
   if (!trip) {
     return (
       <div className={`page ${styles.notFound}`}>
         <div className="container">
-          <h2>Trip not found</h2>
+          <h2>{t('tripNotFound')}</h2>
           <Link to="/" className="btn-primary" style={{ marginTop: 'var(--space-4)' }}>
             {t('home')}
           </Link>
@@ -165,7 +166,7 @@ export default function TripDetail() {
               <div>
                 <span className={styles.statLabel}>{t('duration')}</span>
                 <span className={styles.statValue}>
-                  {Math.floor(estimated_duration / 60)}h {estimated_duration % 60}m
+                  {Math.floor(estimated_duration / 60)} {t('hrs')} {estimated_duration % 60} {t('min')}
                 </span>
               </div>
             </div>
@@ -189,7 +190,7 @@ export default function TripDetail() {
               <div>
                 <h2 className={styles.sectionHeading}>{t('selectYourSeats')}</h2>
                 <p className={styles.sectionDesc}>
-                  Select your preferred seats on the bus layout below.
+                  {t('seatLayoutInstruction')}
                 </p>
               </div>
             </div>
@@ -214,6 +215,21 @@ export default function TripDetail() {
                 </strong>
               </div>
 
+              <div className={styles.boardingCityField}>
+                <label htmlFor="boarding-city">{t('boardingCity')}</label>
+                <input
+                  id="boarding-city"
+                  type="text"
+                  autoComplete="address-level2"
+                  maxLength={150}
+                  value={boardingCity}
+                  onChange={(event) => setBoardingCity(event.target.value)}
+                  placeholder={t('boardingCityPlaceholder')}
+                  required
+                />
+                <p>{t('boardingCityHelp')}</p>
+              </div>
+
               <div className={styles.summaryRow}>
                 <span>{t('date')}</span>
                 <span>{departure_date}</span>
@@ -225,14 +241,14 @@ export default function TripDetail() {
               </div>
 
               <div className={styles.summaryRow}>
-                <span>Price per seat</span>
+                <span>{t('pricePerSeat')}</span>
                 <span>{price} {t('etb')}</span>
               </div>
 
               <div className={styles.summaryRow}>
                 <span>{t('seats')}</span>
                 <strong className={styles.highlightSeats}>
-                  {selectedSeats.length > 0 ? selectedSeats.sort((a,b)=>a-b).join(', ') : 'None'}
+                  {selectedSeats.length > 0 ? selectedSeats.sort((a,b)=>a-b).join(', ') : t('none')}
                 </strong>
               </div>
 
@@ -250,13 +266,13 @@ export default function TripDetail() {
             <div className={styles.infoNotice}>
               <Info size={16} />
               <span>
-                Seats are held for 15 minutes once you proceed to confirmation.
+                {t('seatsHeldNotice')}
               </span>
             </div>
 
             <button
               type="button"
-              disabled={selectedSeats.length === 0}
+              disabled={selectedSeats.length === 0 || !boardingCity.trim()}
               onClick={handleProceedToBooking}
               className={`btn-primary ${styles.proceedBtn}`}
             >
@@ -264,8 +280,10 @@ export default function TripDetail() {
               <span>{t('continueToBooking')}</span>
             </button>
 
-            {selectedSeats.length === 0 && (
-              <p className={styles.hintText}>{t('selectAtLeastOneSeat')}</p>
+            {(selectedSeats.length === 0 || !boardingCity.trim()) && (
+              <p className={styles.hintText}>
+                {selectedSeats.length === 0 ? t('selectAtLeastOneSeat') : t('enterBoardingCity')}
+              </p>
             )}
           </aside>
         </div>

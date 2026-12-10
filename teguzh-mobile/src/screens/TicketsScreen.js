@@ -3,12 +3,14 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { ArrowRight, BusFront, TicketCheck } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import { getMyTickets } from '../services/passenger';
 import { colors } from '../theme/colors';
 import { EmptyState, LoadingState, Notice, PageHeader, PassengerScreen } from '../components/PassengerUI';
 
 export default function TicketsScreen({ navigation }) {
   const { user } = useAuth();
+  const { t } = useLang();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -24,30 +26,30 @@ export default function TicketsScreen({ navigation }) {
     try {
       setTickets(await getMyTickets());
     } catch (requestError) {
-      setError(requestError.message || 'Could not load your tickets.');
+      setError(requestError.message || t('couldNotLoadTickets'));
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [t, user]);
 
   useFocusEffect(useCallback(() => { loadTickets(); }, [loadTickets]));
 
   return (
     <PassengerScreen>
-      <PageHeader title="My tickets" subtitle="Your boarding passes and ticket history." />
+      <PageHeader title={t('tickets')} subtitle={t('myTicketsSubtitle')} />
       {error ? <Notice message={error} error /> : null}
       {!user ? (
-        <EmptyState title="Sign in to see your tickets" detail="Confirmed boarding tickets will be saved here." action="Sign in" onAction={() => navigation.getParent()?.navigate('Login')} />
+        <EmptyState title={t('signInToTickets')} detail={t('ticketsSignInHelp')} action={t('login')} onAction={() => navigation.getParent()?.navigate('Login')} />
       ) : loading ? (
-        <LoadingState label="Loading your boarding passes…" />
+        <LoadingState label={t('loadingBoardingPasses')} />
       ) : tickets.length === 0 ? (
-        <EmptyState title="No tickets yet" detail="Once a booking is paid and confirmed, your ticket will appear here." />
+        <EmptyState title={t('noTickets')} detail={t('ticketAppearsAfterPayment')} />
       ) : (
         <View style={styles.list}>
           {tickets.map((ticket) => {
             const route = ticket.booking?.trip?.schedule?.route || {};
-            const origin = ticket.origin || route.origin || 'Departure';
-            const destination = ticket.destination || route.destination || 'Destination';
+            const origin = ticket.origin || route.origin || t('departureCity');
+            const destination = ticket.destination || route.destination || t('destinationCity');
             return (
               <TouchableOpacity key={ticket.id} style={styles.ticket} onPress={() => navigation.getParent()?.navigate('TicketDetails', { ticketId: ticket.id })} accessibilityRole="button">
                 <View style={styles.ticketHeader}>
@@ -63,8 +65,8 @@ export default function TicketsScreen({ navigation }) {
                   <Text style={styles.routeText} numberOfLines={1}>{origin} <Text style={styles.arrow}>→</Text> {destination}</Text>
                 </View>
                 <View style={styles.ticketFoot}>
-                  <Text style={styles.small}>Seat {ticket.seat_numbers?.join(', ') || ticket.seat_number || '—'}</Text>
-                  <Text style={styles.small}>{ticket.departure_date || 'Boarding pass'}</Text>
+                  <Text style={styles.small}>{t('seatLabel')} {ticket.seat_numbers?.join(', ') || ticket.seat_number || '—'}</Text>
+                  <Text style={styles.small}>{ticket.departure_date || t('boardingPass')}</Text>
                 </View>
               </TouchableOpacity>
             );

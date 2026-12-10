@@ -44,11 +44,11 @@ export default function Signup() {
     setErrorMsg('');
 
     if (password !== confirmPassword) {
-      setErrorMsg('Passwords do not match');
+      setErrorMsg(t('passwordsDoNotMatch'));
       return;
     }
     if (password.length < 8) {
-      setErrorMsg('Password must be at least 8 characters');
+      setErrorMsg(t('passwordMinLength'));
       return;
     }
 
@@ -72,10 +72,10 @@ export default function Signup() {
           setTimeout(() => navigate('/'), 1500);
         }
       } else {
-        setErrorMsg(res.message || 'Registration failed');
+        setErrorMsg(res.message || t('registrationFailed'));
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Network error');
+      setErrorMsg(err.message || t('networkError'));
     } finally {
       setSubmitting(false);
     }
@@ -99,7 +99,7 @@ export default function Signup() {
       setSuccess(true);
       setTimeout(() => navigate('/'), 1500);
     } catch (err) {
-      setErrorMsg(err.message || 'Invalid or expired OTP code');
+      setErrorMsg(err.message || t('invalidOrExpiredOtp'));
     } finally {
       setVerifyingOtp(false);
     }
@@ -113,7 +113,7 @@ export default function Signup() {
       setResendAvailableAt(res.data?.resend_available_at);
       setSmsDeliveryStatus(res.data?.sms_delivery_status || 'sent');
     } catch (err) {
-      setErrorMsg(err.message || 'Could not resend the verification code');
+      setErrorMsg(err.message || t('resendCodeFailed'));
     } finally {
       setResendingOtp(false);
     }
@@ -133,7 +133,7 @@ export default function Signup() {
 
         <h1 className={styles.title}>{t('createAccount')}</h1>
         <p className={styles.subtitle}>
-          Join thousands of travelers enjoying fast, hassle-free bus journeys in Ethiopia.
+          {t('signupSubtitle')}
         </p>
 
         {errorMsg && (
@@ -146,8 +146,8 @@ export default function Signup() {
         {success ? (
           <div className={styles.successState}>
             <CheckCircle2 size={48} className={styles.successIcon} />
-            <h3>Welcome to Teguzh!</h3>
-            <p>Your passenger account has been verified and created. Redirecting to home...</p>
+            <h3>{t('welcomeToTeguzh')}</h3>
+            <p>{t('accountVerifiedRedirect')}</p>
           </div>
         ) : registrationToken ? (
           /* OTP Verification Step */
@@ -155,17 +155,17 @@ export default function Signup() {
             <div className={styles.otpNotice}>
               <KeyRound size={20} className={styles.otpIcon} />
               <div>
-                <strong>Verification Code Required</strong>
+                <strong>{t('verificationCodeRequired')}</strong>
                 <p>
                   {smsDeliveryStatus === 'unconfirmed'
-                    ? `The gateway did not confirm delivery. If the code arrives, enter it here. You can request another code after the countdown.`
-                    : `We sent a 6-digit SMS verification code to ${phone}.`}
+                    ? t('smsDeliveryUnconfirmed')
+                    : `${t('smsCodeSent')} ${phone}.`}
                 </p>
               </div>
             </div>
 
             <div className={styles.inputGroup}>
-              <label className={styles.label}>Enter 6-Digit Code</label>
+              <label className={styles.label}>{t('enterSixDigitCode')}</label>
               <input
                 type="text"
                 required
@@ -183,7 +183,7 @@ export default function Signup() {
               disabled={verifyingOtp || otp.length < 6}
               className={`btn-primary ${styles.submitBtn}`}
             >
-              <span>{verifyingOtp ? 'Verifying...' : 'Verify & Complete Account'}</span>
+              <span>{verifyingOtp ? t('verifying') : t('verifyCompleteAccount')}</span>
               <ArrowRight size={16} />
             </button>
             <button
@@ -193,10 +193,10 @@ export default function Signup() {
               className={styles.resendBtn}
             >
               {resendingOtp
-                ? 'Sending...'
+                ? t('sending')
                 : resendSeconds > 0
-                  ? `Resend code in ${resendSeconds}s`
-                  : 'Resend verification code'}
+                  ? `${t('resendCodeIn')} ${resendSeconds}s`
+                  : t('resendVerificationCode')}
             </button>
           </form>
         ) : (
@@ -210,7 +210,7 @@ export default function Signup() {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Meron Tadesse"
+                  placeholder={t('fullNameExample')}
                   className={styles.inputWithIcon}
                 />
               </div>
@@ -283,7 +283,7 @@ export default function Signup() {
               disabled={submitting}
               className={`btn-primary ${styles.submitBtn}`}
             >
-              <span>{submitting ? 'Creating account...' : t('createAccount')}</span>
+              <span>{submitting ? t('creatingAccount') : t('createAccount')}</span>
               <ArrowRight size={16} />
             </button>
           </form>

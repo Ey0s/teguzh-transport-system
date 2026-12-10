@@ -9,7 +9,7 @@ import LoadingSpinner from '../components/LoadingSpinner.jsx';
 import styles from './Support.module.css';
 
 export default function Support() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
 
   const [tickets, setTickets] = useState([]);
   const [bookings, setBookings] = useState([]);
@@ -39,7 +39,7 @@ export default function Support() {
         const res = await supportApi.list();
         if (active) setTickets(res.data?.requests || res.data || []);
       } catch (error) {
-        if (active) setTicketsError(error.message || 'Unable to load your support requests.');
+        if (active) setTicketsError(error.message || t('unableLoadSupportRequests'));
       } finally {
         if (active) setLoading(false);
       }
@@ -49,7 +49,7 @@ export default function Support() {
         const res = await bookingsApi.getMyBookings({ limit: 100 });
         if (active) setBookings(res.data?.bookings || []);
       } catch (error) {
-        if (active) setBookingsError(error.message || 'Unable to load your bookings.');
+        if (active) setBookingsError(error.message || t('unableLoadBookings'));
       }
     }
     async function loadCompanies() {
@@ -57,7 +57,7 @@ export default function Support() {
         const res = await api.get('/companies?status=ACTIVE');
         if (active) setCompanies(res.data?.companies || []);
       } catch (error) {
-        if (active) setCompaniesError(error.message || 'Unable to load bus companies.');
+        if (active) setCompaniesError(error.message || t('unableLoadCompanies'));
       } finally {
         if (active) setCompaniesLoading(false);
       }
@@ -66,7 +66,7 @@ export default function Support() {
     loadBookings();
     loadCompanies();
     return () => { active = false; };
-  }, []);
+  }, [t]);
 
   const handleRouteTicket = async (requestId) => {
     const selectedCompanyId = companySelections[requestId];
@@ -78,13 +78,12 @@ export default function Support() {
     try {
       const res = await supportApi.assignCompany(requestId, selectedCompanyId);
       const updatedRequest = res.data?.request || res.data;
-      const companyName = companies.find((company) => company.id === selectedCompanyId)?.company_name;
       setTickets((previous) => previous.map((request) => (
         request.id === requestId ? { ...request, ...updatedRequest, company_name: companyName } : request
       )));
-      setRoutingMessage(`Your request was sent to ${companyName || 'the selected company'}.`);
+      setRoutingMessage(t('requestSentToCompany'));
     } catch (error) {
-      setTicketsError(error.message || 'Unable to route this support request.');
+      setTicketsError(error.message || t('unableRouteSupport'));
     } finally {
       setRoutingTicketId('');
     }
@@ -108,12 +107,12 @@ export default function Support() {
       const companyName = companies.find((company) => company.id === newTicket.company_id)?.company_name;
       setTickets((prev) => [{ ...newTicket, company_name: companyName }, ...prev]);
     } catch (err) {
-      setSubmittedMessage(err.message || 'Unable to submit this support request. Please try again.');
+      setSubmittedMessage(err.message || t('unableSubmitSupport'));
       return;
     } finally {
       setSubmitting(false);
     }
-    setSubmittedMessage('Support request received! Our support agent will contact you shortly.');
+    setSubmittedMessage(t('supportRequestReceived'));
     setSubject('');
     setBookingId('');
     setCompanyId('');
@@ -137,7 +136,7 @@ export default function Support() {
         <div className={styles.header}>
           <h1 className={styles.title}>{t('support')}</h1>
           <p className={styles.subtitle}>
-            Link a booking to send your message to the company that operated it. Refund review cases are linked automatically.
+            {t('supportSubtitle')}
           </p>
         </div>
 
@@ -159,40 +158,40 @@ export default function Support() {
 
             <form onSubmit={handleSubmit} className={styles.form}>
               <div className={styles.inputGroup}>
-                <label className={styles.label} htmlFor="support-ticket-search">Find trip by ticket number</label>
+                <label className={styles.label} htmlFor="support-ticket-search">{t('findTripByTicket')}</label>
                 <input
                   id="support-ticket-search"
                   type="search"
                   value={ticketSearch}
                   onChange={(e) => setTicketSearch(e.target.value)}
-                  placeholder="Enter ticket number, e.g. TG-2026-..."
+                  placeholder={t('ticketSearchPlaceholder')}
                 />
-                <label className={styles.label} htmlFor="support-booking">Related booking (optional)</label>
+                <label className={styles.label} htmlFor="support-booking">{t('relatedBookingOptional')}</label>
                 <select
                   id="support-booking"
                   value={bookingId}
                   onChange={(e) => setBookingId(e.target.value)}
                   className={styles.select}
                 >
-                  <option value="">General support request</option>
+                  <option value="">{t('generalSupportRequest')}</option>
                   {matchingBookings.map((booking) => (
                     <option key={booking.id} value={booking.id}>
-                      {booking.origin || 'Origin'} → {booking.destination || 'Destination'} · {booking.ticket?.ticket_number ? `Ticket ${booking.ticket.ticket_number}` : `Booking ${booking.reference}`} · {booking.departure_date || 'date unavailable'}
+                      {booking.origin || t('origin')} → {booking.destination || t('destination')} · {booking.ticket?.ticket_number ? `${t('ticketNumber')} ${booking.ticket.ticket_number}` : `${t('bookingReference')} ${booking.reference}`} · {booking.departure_date || t('dateUnavailable')}
                     </option>
                   ))}
                 </select>
                 <span className={styles.fieldHint}>
                   {ticketSearch && matchingBookings.length === 0
-                    ? 'No matching trip found. Check the ticket number and try again.'
+                    ? t('noMatchingTrip')
                     : bookingId
-                      ? 'This request will be sent to the company that operated the selected trip.'
-                      : 'Choose a company for this general request so it appears in that company’s support inbox.'}
+                      ? t('companyHandlesBooking')
+                      : t('chooseCompanyForRequest')}
                 </span>
               </div>
 
               {!bookingId && (
                 <div className={styles.inputGroup}>
-                  <label className={styles.label} htmlFor="support-company">Send general request to</label>
+                  <label className={styles.label} htmlFor="support-company">{t('sendGeneralRequestTo')}</label>
                   <select
                     id="support-company"
                     value={companyId}
@@ -201,14 +200,14 @@ export default function Support() {
                     required
                     disabled={companiesLoading || companies.length === 0}
                   >
-                    <option value="">{companiesLoading ? 'Loading companies...' : 'Select a bus company'}</option>
+                    <option value="">{companiesLoading ? t('loadingCompanies') : t('selectBusCompany')}</option>
                     {companies.map((company) => (
                       <option key={company.id} value={company.id}>{company.company_name}</option>
                     ))}
                   </select>
                   {companiesError && <p className={styles.errorBanner}>{companiesError}</p>}
                   {!companiesLoading && companies.length === 0 && !companiesError && (
-                    <span className={styles.fieldHint}>No active bus companies are available right now.</span>
+                    <span className={styles.fieldHint}>{t('noActiveBusCompanies')}</span>
                   )}
                 </div>
               )}
@@ -221,7 +220,7 @@ export default function Support() {
                   required
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="e.g. Left bag on bus or trip cancellation refund"
+                  placeholder={t('subjectPlaceholder')}
                 />
               </div>
 
@@ -233,7 +232,7 @@ export default function Support() {
                   rows={5}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Provide all details, including bus plate number, departure date, seat number, and item description..."
+                  placeholder={t('supportDescriptionPlaceholder')}
                 />
               </div>
 
@@ -243,7 +242,7 @@ export default function Support() {
                 className={`btn-primary ${styles.submitBtn}`}
               >
                 <Send size={16} />
-                <span>{submitting ? 'Submitting Request...' : t('submitTicket')}</span>
+                <span>{submitting ? t('submittingRequest') : t('submitTicket')}</span>
               </button>
             </form>
           </div>
@@ -256,11 +255,11 @@ export default function Support() {
             {routingMessage && <div className={styles.successBanner}><CheckCircle2 size={18} /><span>{routingMessage}</span></div>}
             {bookingsError && <p className={styles.errorBanner}>{bookingsError}</p>}
             {loading ? (
-              <LoadingSpinner text="Loading tickets..." />
+              <LoadingSpinner text={t('loadingTickets')} />
             ) : tickets.length === 0 ? (
               <div className={`glass-card ${styles.emptyBox}`}>
                 <Package size={36} className={styles.emptyIcon} />
-                <p>No support requests submitted yet.</p>
+                <p>{t('noSupportRequests')}</p>
               </div>
             ) : (
               <div className={styles.ticketsList}>
@@ -272,12 +271,12 @@ export default function Support() {
                     </div>
                     <p className={styles.itemDesc}>{req.description}</p>
                     <span className={styles.itemDate}>
-                      Submitted: {req.created_at ? new Date(req.created_at).toLocaleDateString() : 'Date unavailable'}
+                      {t('submittedAt')} {req.created_at ? new Date(req.created_at).toLocaleDateString(lang === 'am' ? 'am-ET' : lang === 'om' ? 'om-ET' : 'en') : t('dateUnavailable')}
                     </span>
-                    {req.company_name && <span className={styles.itemDate}>Sent to {req.company_name}</span>}
+                    {req.company_name && <span className={styles.itemDate}>{t('sentToCompany')} {req.company_name}</span>}
                     {!req.booking_id && !req.company_id && (
                       <div className={styles.ticketRouting}>
-                        <label className={styles.label} htmlFor={`route-ticket-${req.id}`}>Send this request to a company</label>
+                        <label className={styles.label} htmlFor={`route-ticket-${req.id}`}>{t('routeRequestToCompany')}</label>
                         <div className={styles.ticketRoutingControls}>
                           <select
                             id={`route-ticket-${req.id}`}
@@ -286,7 +285,7 @@ export default function Support() {
                             className={styles.select}
                             disabled={companiesLoading || companies.length === 0 || routingTicketId === req.id}
                           >
-                            <option value="">{companiesLoading ? 'Loading companies...' : 'Select a bus company'}</option>
+                            <option value="">{companiesLoading ? t('loadingCompanies') : t('selectBusCompany')}</option>
                             {companies.map((company) => (
                               <option key={company.id} value={company.id}>{company.company_name}</option>
                             ))}
@@ -297,7 +296,7 @@ export default function Support() {
                             onClick={() => handleRouteTicket(req.id)}
                             disabled={!companySelections[req.id] || routingTicketId === req.id}
                           >
-                            {routingTicketId === req.id ? 'Sending...' : 'Send to company'}
+                            {routingTicketId === req.id ? t('sending') : t('sendToCompany')}
                           </button>
                         </div>
                       </div>

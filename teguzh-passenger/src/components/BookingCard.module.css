@@ -73,6 +73,18 @@
   color: var(--text-tertiary);
 }
 
+.boardingCity {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.boardingCity strong {
+  color: var(--text-primary);
+}
+
 .detailsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));

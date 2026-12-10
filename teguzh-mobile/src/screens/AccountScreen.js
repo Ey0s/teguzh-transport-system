@@ -3,11 +3,13 @@ import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { ChevronRight, CircleUserRound, KeyRound, LifeBuoy, Phone, ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import { colors } from '../theme/colors';
 import { EmptyState, Field, LoadingState, Notice, PageHeader, Panel, PassengerScreen, PrimaryButton } from '../components/PassengerUI';
 
 export default function AccountScreen({ navigation }) {
   const { user, getMe, changePassword, sendPhoneVerification, verifyPhone, logout } = useAuth();
+  const { lang, setLang, t } = useLang();
   const isSignedIn = Boolean(user);
   const [profile, setProfile] = useState(user);
   const [loading, setLoading] = useState(false);
@@ -25,11 +27,11 @@ export default function AccountScreen({ navigation }) {
     try {
       setProfile(await getMe());
     } catch (requestError) {
-      setError(requestError.message || 'Could not refresh your profile.');
+      setError(requestError.message || t('couldNotRefreshProfile'));
     } finally {
       setLoading(false);
     }
-  }, [getMe, isSignedIn]);
+  }, [getMe, isSignedIn, t]);
 
   useFocusEffect(useCallback(() => { loadProfile(); }, [loadProfile]));
 
@@ -41,9 +43,9 @@ export default function AccountScreen({ navigation }) {
       await changePassword(currentPassword, newPassword);
       setCurrentPassword('');
       setNewPassword('');
-      setNotice('Your password has been updated.');
+      setNotice(t('passwordUpdated'));
     } catch (requestError) {
-      setError(requestError.message || 'Could not update your password.');
+      setError(requestError.message || t('couldNotUpdatePassword'));
     } finally {
       setWorking('');
     }
@@ -55,9 +57,9 @@ export default function AccountScreen({ navigation }) {
     setNotice('');
     try {
       await sendPhoneVerification();
-      setNotice('A verification code has been sent to your phone.');
+      setNotice(t('verificationCodeSent'));
     } catch (requestError) {
-      setError(requestError.message || 'Could not send a verification code.');
+      setError(requestError.message || t('couldNotSendCode'));
     } finally {
       setWorking('');
     }
@@ -70,62 +72,82 @@ export default function AccountScreen({ navigation }) {
     try {
       await verifyPhone(otp);
       setOtp('');
-      setNotice('Your phone number has been verified.');
+      setNotice(t('phoneVerified'));
       await loadProfile();
     } catch (requestError) {
-      setError(requestError.message || 'Could not verify your phone number.');
+      setError(requestError.message || t('couldNotVerifyPhone'));
     } finally {
       setWorking('');
     }
   };
 
   const signOut = () => {
-    Alert.alert('Sign out?', 'You can sign in again to manage your trips.', [
-      { text: 'Stay signed in', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: logout },
+    Alert.alert(t('signOutTitle'), t('signOutMessage'), [
+      { text: t('close'), style: 'cancel' },
+      { text: t('signOut'), style: 'destructive', onPress: logout },
     ]);
   };
 
   return (
     <PassengerScreen>
-      <PageHeader title="Account" subtitle="Your profile and travel preferences." />
+      <PageHeader title={t('accountTitle')} subtitle={t('accountSubtitle')} />
+      <Panel style={styles.languagePanel}>
+        <Text style={styles.sectionTitle}>{t('languageName')}</Text>
+        <View style={styles.languageChoices}>
+          {[
+            ['en', t('english')],
+            ['am', t('amharic')],
+            ['om', t('oromo')],
+          ].map(([code, label]) => (
+            <TouchableOpacity
+              key={code}
+              style={[styles.languageChoice, lang === code && styles.languageChoiceActive]}
+              onPress={() => setLang(code)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: lang === code }}
+            >
+              <Text style={[styles.languageChoiceText, lang === code && styles.languageChoiceTextActive]}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </Panel>
       {error ? <Notice message={error} error /> : null}
       {notice ? <Notice message={notice} /> : null}
       {!user ? (
-        <EmptyState title="Welcome to Teguzh" detail="Sign in or create an account to manage your bookings, tickets and travel updates." action="Sign in or register" onAction={() => navigation.getParent()?.navigate('Login')} />
+        <EmptyState title={t('welcomeToTeguzh')} detail={t('accountGuestMessage')} action={t('signInOrRegister')} onAction={() => navigation.getParent()?.navigate('Login')} />
       ) : (
         <>
-          {loading && !profile ? <LoadingState label="Loading your profile…" /> : null}
+          {loading && !profile ? <LoadingState label={t('loadingProfile')} /> : null}
           <Panel style={styles.profile}>
             <View style={styles.avatar}><CircleUserRound size={25} color={colors.primaryLight} /></View>
             <View style={styles.profileCopy}>
-              <Text style={styles.name}>{profile?.full_name || 'Passenger'}</Text>
-              <Text style={styles.contact}>{profile?.email || 'Email not provided'}</Text>
-              <Text style={styles.contact}>{profile?.phone || 'Phone not provided'}</Text>
+              <Text style={styles.name}>{profile?.full_name || t('passenger')}</Text>
+              <Text style={styles.contact}>{profile?.email || t('emailNotProvided')}</Text>
+              <Text style={styles.contact}>{profile?.phone || t('phoneNotProvided')}</Text>
             </View>
           </Panel>
 
           <View style={styles.quickLinks}>
-            <QuickLink icon={<LifeBuoy size={17} color={colors.primaryLight} />} title="Help & support" subtitle="Ask for help or check a request" onPress={() => navigation.getParent()?.navigate('Support')} />
-            <QuickLink icon={<ShieldCheck size={17} color={colors.primaryLight} />} title="Rate a trip" subtitle="Share feedback on a completed journey" onPress={() => navigation.getParent()?.navigate('Feedback')} />
+            <QuickLink icon={<LifeBuoy size={17} color={colors.primaryLight} />} title={t('helpSupport')} subtitle={t('helpSupportSubtitle')} onPress={() => navigation.getParent()?.navigate('Support')} />
+            <QuickLink icon={<ShieldCheck size={17} color={colors.primaryLight} />} title={t('rateTrip')} subtitle={t('rateTripSubtitle')} onPress={() => navigation.getParent()?.navigate('Feedback')} />
           </View>
 
           <Panel style={styles.formPanel}>
-            <View style={styles.headingRow}><KeyRound size={17} color={colors.accentLight} /><Text style={styles.sectionTitle}>Change password</Text></View>
-            <Field label="Current password" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry placeholder="Enter current password" autoCapitalize="none" />
-            <Field label="New password" value={newPassword} onChangeText={setNewPassword} secureTextEntry placeholder="At least 8 characters" autoCapitalize="none" />
-            <PrimaryButton title="Update password" onPress={submitPassword} loading={working === 'password'} disabled={!currentPassword || newPassword.length < 8} />
+            <View style={styles.headingRow}><KeyRound size={17} color={colors.accentLight} /><Text style={styles.sectionTitle}>{t('changePassword')}</Text></View>
+            <Field label={t('currentPassword')} value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry placeholder={t('enterCurrentPassword')} autoCapitalize="none" />
+            <Field label={t('newPassword')} value={newPassword} onChangeText={setNewPassword} secureTextEntry placeholder={t('passwordLength')} autoCapitalize="none" />
+            <PrimaryButton title={t('updatePassword')} onPress={submitPassword} loading={working === 'password'} disabled={!currentPassword || newPassword.length < 8} />
           </Panel>
 
           <Panel style={styles.formPanel}>
-            <View style={styles.headingRow}><Phone size={17} color={colors.accentLight} /><Text style={styles.sectionTitle}>Phone verification</Text></View>
-            <Text style={styles.help}>Confirm your phone number to help protect your account.</Text>
-            <PrimaryButton title="Send verification code" secondary onPress={requestPhoneCode} loading={working === 'phone'} />
-            <Field label="6-digit code" value={otp} onChangeText={setOtp} keyboardType="number-pad" placeholder="000000" autoCapitalize="none" />
-            <PrimaryButton title="Verify phone" onPress={confirmPhone} loading={working === 'verify'} disabled={!/^\d{6}$/.test(otp)} />
+            <View style={styles.headingRow}><Phone size={17} color={colors.accentLight} /><Text style={styles.sectionTitle}>{t('phoneVerification')}</Text></View>
+            <Text style={styles.help}>{t('phoneVerificationHelp')}</Text>
+            <PrimaryButton title={t('sendVerificationCode')} secondary onPress={requestPhoneCode} loading={working === 'phone'} />
+            <Field label={t('sixDigitCode')} value={otp} onChangeText={setOtp} keyboardType="number-pad" placeholder="000000" autoCapitalize="none" />
+            <PrimaryButton title={t('verifyPhone')} onPress={confirmPhone} loading={working === 'verify'} disabled={!/^\d{6}$/.test(otp)} />
           </Panel>
 
-          <PrimaryButton title="Sign out" secondary onPress={signOut} />
+          <PrimaryButton title={t('signOut')} secondary onPress={signOut} />
         </>
       )}
     </PassengerScreen>
@@ -155,6 +177,12 @@ const styles = StyleSheet.create({
   quickTitle: { color: colors.textPrimary, fontSize: 12, fontWeight: '800' },
   quickSub: { color: colors.textMuted, fontSize: 10, marginTop: 3 },
   formPanel: { gap: 13 },
+  languagePanel: { gap: 11 },
+  languageChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  languageChoice: { flexGrow: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 11, backgroundColor: colors.bgCardHover, borderWidth: 1, borderColor: colors.border },
+  languageChoiceActive: { backgroundColor: colors.primaryDark, borderColor: colors.primaryLight },
+  languageChoiceText: { color: colors.textSecondary, fontSize: 11, fontWeight: '700' },
+  languageChoiceTextActive: { color: colors.textInverse },
   headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sectionTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '800' },
   help: { color: colors.textMuted, fontSize: 11, lineHeight: 16 },

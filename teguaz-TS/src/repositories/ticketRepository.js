@@ -24,7 +24,7 @@ export const ticketRepository = {
   async findById(id, client = pool) {
     const sql = `
       SELECT t.id, t.booking_id, t.ticket_number, t.qr_code, t.status, t.issued_at, t.created_at,
-             b.seat_number, b.total_price, b.booking_status,
+             b.seat_number, b.boarding_city, b.total_price, b.booking_status,
              p.user_id as passenger_user_id, u.full_name as passenger_name, u.phone as passenger_phone,
              tr.trip_date, tr.trip_status,
              s.departure_time, s.arrival_time,
@@ -68,7 +68,7 @@ export const ticketRepository = {
       SELECT t.id, t.booking_id, t.ticket_number, t.qr_code, t.status, t.issued_at, t.created_at,
              b.seat_number,
              COALESCE((SELECT json_agg(bs.seat_number ORDER BY bs.seat_number) FROM booking_seats bs WHERE bs.booking_id = b.id), json_build_array(b.seat_number)) AS seat_numbers,
-             b.total_price,
+             b.total_price, b.boarding_city,
              u.full_name as passenger_name, u.phone as passenger_phone,
              tr.id as trip_id, tr.inspector_id, tr.trip_date, tr.trip_status,
              s.departure_time, s.arrival_time,
@@ -127,7 +127,7 @@ export const ticketRepository = {
       SELECT t.id, t.booking_id, t.ticket_number, t.qr_code, t.status, t.issued_at,
              b.seat_number,
              COALESCE((SELECT json_agg(bs.seat_number ORDER BY bs.seat_number) FROM booking_seats bs WHERE bs.booking_id = b.id), json_build_array(b.seat_number)) AS seat_numbers,
-             b.total_price,
+             b.total_price, b.boarding_city,
              tr.trip_date, s.departure_time, s.arrival_time,
              r.origin, r.destination,
              bc.company_name

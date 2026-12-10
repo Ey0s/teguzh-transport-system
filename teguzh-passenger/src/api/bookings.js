@@ -5,6 +5,7 @@ export const bookingsApi = {
   create: async (data) => {
     const payload = {
       trip_id: data.trip_id,
+      boarding_city: data.boarding_city,
       seat_numbers: Array.isArray(data.seat_numbers)
         ? data.seat_numbers.map((n) => parseInt(n, 10))
         : [parseInt(data.seat_number, 10)],

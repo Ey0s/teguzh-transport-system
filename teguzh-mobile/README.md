@@ -24,4 +24,4 @@ The mobile app uses the backend's passenger endpoints directly:
 - Updates: notification list and mark-as-read
 - Help: support request list/create and trip feedback submission
 
-Authenticated API calls attach the persisted bearer token. Payment checkout returns to the `teguzh://payment-return` deep link configured in `app.json`.
+Authenticated API calls attach the persisted bearer token. Chapa's hosted checkout opens in an in-app authentication session, and the app verifies payment and refreshes the booking when checkout closes. For automatic return after payment, set `MOBILE_PAYMENT_RETURN_URL` to the public HTTPS URL for `/api/v1/bookings/payments/mobile-return` and keep `MOBILE_PAYMENT_RETURN_DEEP_LINK` aligned with the Expo app scheme. Without that bridge, close the in-app checkout to return. Payment status is also updated by the backend webhook.

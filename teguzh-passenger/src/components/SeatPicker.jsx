@@ -22,7 +22,7 @@ export default function SeatPicker({
     if (seat.status === 'OCCUPIED' || seat.status === 'RESERVED') return;
     const isSelected = selectedSeats.includes(seat.number);
     if (!isSelected && selectedSeats.length >= maxSeats) {
-      alert(`You can select a maximum of ${maxSeats} seats.`);
+      alert(`${t('selectMaximum')} ${maxSeats} ${t('seats').toLowerCase()}.`);
       return;
     }
     onSeatToggle(seat.number);
@@ -59,6 +59,13 @@ export default function SeatPicker({
     const isSelected = selectedSeats.includes(seat.number);
     const isOccupied = seat.status === 'OCCUPIED';
     const isReserved = seat.status === 'RESERVED';
+    const statusLabel = isOccupied
+      ? t('occupied')
+      : isReserved
+        ? t('reserved')
+        : isSelected
+          ? t('selected')
+          : t('available');
 
     let seatClass = styles.available;
     if (isOccupied) seatClass = styles.occupied;
@@ -72,7 +79,7 @@ export default function SeatPicker({
         disabled={isOccupied || isReserved}
         onClick={() => handleSeatClick(seat)}
         className={`${styles.seatBtn} ${seatClass}`}
-        title={`Seat ${seat.number} (${seat.status})`}
+        title={`${t('seat')} ${seat.number} (${statusLabel})`}
       >
         <span className={styles.seatNum}>{seat.number}</span>
       </button>
@@ -107,11 +114,11 @@ export default function SeatPicker({
         <div className={styles.busFront}>
           <div className={styles.windshield} />
           <div className={styles.driverSection}>
-            <div className={styles.driverSeat} title="Driver Seat">
-              <span className={styles.driverLabel}>DRIVER</span>
+            <div className={styles.driverSeat} title={t('driverSeat')}>
+              <span className={styles.driverLabel}>{t('driver')}</span>
             </div>
             <div className={styles.entryDoor}>
-              <span>DOOR</span>
+              <span>{t('door')}</span>
             </div>
           </div>
         </div>
@@ -147,11 +154,11 @@ export default function SeatPicker({
         <div className={styles.summaryInfo}>
           <span className={styles.summaryLabel}>{t('seats')}:</span>
           <span className={styles.summaryValue}>
-            {selectedSeats.length > 0 ? selectedSeats.sort((a,b)=>a-b).join(', ') : 'None selected'}
+            {selectedSeats.length > 0 ? selectedSeats.sort((a,b)=>a-b).join(', ') : t('noneSelected')}
           </span>
         </div>
         <div className={styles.seatCount}>
-          {selectedSeats.length} / {maxSeats} max
+          {selectedSeats.length} / {maxSeats} {t('maximumShort')}
         </div>
       </div>
     </div>

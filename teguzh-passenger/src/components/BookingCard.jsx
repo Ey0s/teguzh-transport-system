@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Bus, Calendar, Armchair, Download, Navigation, Star, QrCode } from 'lucide-react';
 import { useLang } from '../context/LanguageContext.jsx';
 import { normalizeBooking } from '../api/normalizer.js';
+import { getStatusLabel } from '../utils/status.js';
 import StatusBadge from './StatusBadge.jsx';
 import styles from './BookingCard.module.css';
 
@@ -17,6 +18,7 @@ export default function BookingCard({ booking, onCancelClick, onRateClick, onSho
     reference,
     origin,
     destination,
+    boarding_city,
     departure_time,
     arrival_time,
     departure_date,
@@ -36,23 +38,30 @@ export default function BookingCard({ booking, onCancelClick, onRateClick, onSho
   const canCancel = ['PENDING', 'CONFIRMED'].includes(booking_status) && !isCompleted;
 
   const handleDownloadReceipt = () => {
+    const paymentMethod = payment.payment_method?.toUpperCase();
+    const paymentMethodLabel = {
+      CASH: t('cash'),
+      CHAPA: t('chapa'),
+      TELEBIRR: t('telebirr'),
+    }[paymentMethod] || payment.payment_method || t('chapa');
     const receiptContent = `
 =========================================
-          TEGUZH (ተጓዥ) RECEIPT
+${t('receiptTitle')}
 =========================================
-Booking Ref: ${reference}
-Date: ${departure_date} ${departure_time}
-Route: ${origin} -> ${destination}
-Seat Number: #${seat_number}
-Operator: ${company_name}
-Plate No: ${plate_number || 'N/A'}
+${t('bookingRef')}: ${reference}
+${t('dateLabel')}: ${departure_date} ${departure_time}
+${t('route')}: ${origin} -> ${destination}
+${t('boardingCity')}: ${boarding_city}
+${t('seat')}: #${seat_number}
+${t('operator')}: ${company_name}
+${t('busPlate')} ${plate_number || '-'}
 
-Total Paid: ${total_price} ETB
-Payment Method: ${payment.payment_method || 'CHAPA'}
-Status: ${booking_status}
+${t('totalLabel')}: ${total_price} ${t('etb')}
+${t('paymentMethodLabel')}: ${paymentMethodLabel}
+${t('statusLabel')}: ${getStatusLabel(booking_status, t)}
 
-Thank you for traveling with Teguzh!
-Support: support@teguzh.et
+${t('thankYouTravel')}
+${t('customerSupport')}: support@teguzh.et
 =========================================
     `.trim();
 
@@ -89,6 +98,11 @@ Support: support@teguzh.et
           </span>
         </div>
 
+        <div className={styles.boardingCity}>
+          <span>{t('boardingCity')}</span>
+          <strong>{boarding_city}</strong>
+        </div>
+
         <div className={styles.detailsGrid}>
           <div className={styles.detailItem}>
             <Calendar size={15} />
@@ -112,7 +126,7 @@ Support: support@teguzh.et
             <Bus size={15} />
             <div>
               <span className={styles.detailLabel}>{t('tripStatus')}</span>
-              <span className={styles.detailValue}>{trip_status}</span>
+              <span className={styles.detailValue}>{getStatusLabel(trip_status, t)}</span>
             </div>
           </div>
 

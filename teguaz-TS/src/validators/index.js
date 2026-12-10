@@ -65,6 +65,7 @@ const authResendPendingRegistration = z.object({
 // ── Booking ────────────────────────────────────────────────────────────
 const bookingCreate = z.object({
   trip_id:        uuid,
+  boarding_city:  z.string().trim().min(2).max(150).optional(),
   seat_number:    z.number().int().min(1).optional(),
   seat_numbers:   z.array(z.number().int().min(1)).min(1).max(8).optional(),
   payment_method: z.enum(['CHAPA']).optional(),
@@ -73,6 +74,7 @@ const bookingCreate = z.object({
 const bookingPayment = z.object({
   payment_method: z.enum(['CHAPA']),
   return_url: z.string().url().optional(),
+  mobile_checkout: z.boolean().optional(),
 });
 
 const feedbackCreate = z.object({ trip_id: uuid, rating: z.number().int().min(1).max(5), message: z.string().max(2000).optional() });

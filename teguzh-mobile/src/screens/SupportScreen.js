@@ -3,12 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { LifeBuoy } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import { createSupportRequest, getMySupportRequests } from '../services/passenger';
 import { colors } from '../theme/colors';
 import { EmptyState, Field, LoadingState, Notice, PageHeader, Panel, PassengerScreen, PrimaryButton } from '../components/PassengerUI';
 
 export default function SupportScreen({ navigation }) {
   const { user } = useAuth();
+  const { t } = useLang();
   const [requests, setRequests] = useState([]);
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
@@ -27,11 +29,11 @@ export default function SupportScreen({ navigation }) {
     try {
       setRequests(await getMySupportRequests());
     } catch (requestError) {
-      setError(requestError.message || 'Could not load your support requests.');
+      setError(requestError.message || t('couldNotLoadSupport'));
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [t, user]);
 
   useFocusEffect(useCallback(() => { loadRequests(); }, [loadRequests]));
 
@@ -44,9 +46,9 @@ export default function SupportScreen({ navigation }) {
       setRequests((current) => [request, ...current]);
       setSubject('');
       setDescription('');
-      setNotice('Your support request has been sent.');
+      setNotice(t('supportRequestSent'));
     } catch (requestError) {
-      setError(requestError.message || 'Could not send your support request.');
+      setError(requestError.message || t('couldNotSendSupport'));
     } finally {
       setWorking(false);
     }
@@ -54,22 +56,22 @@ export default function SupportScreen({ navigation }) {
 
   return (
     <PassengerScreen>
-      <PageHeader title="Help & support" subtitle="Tell us what happened and our team will follow up." onBack={() => navigation.goBack()} />
+      <PageHeader title={t('helpSupport')} subtitle={t('helpSupportSubtitleFull')} onBack={() => navigation.goBack()} />
       {error ? <Notice message={error} error /> : null}
       {notice ? <Notice message={notice} /> : null}
       {!user ? (
-        <EmptyState title="Sign in to contact support" detail="Your support history is linked to your passenger account." action="Sign in" onAction={() => navigation.navigate('Login')} />
+        <EmptyState title={t('signInToSupport')} detail={t('supportSignInHelp')} action={t('login')} onAction={() => navigation.navigate('Login')} />
       ) : (
         <>
           <Panel style={styles.form}>
-            <View style={styles.heading}><LifeBuoy size={17} color={colors.primaryLight} /><Text style={styles.headingText}>New support request</Text></View>
-            <Field label="Subject" value={subject} onChangeText={setSubject} placeholder="What can we help with?" />
-            <Field label="Details" value={description} onChangeText={setDescription} placeholder="Share the details so we can help…" multiline />
-            <PrimaryButton title="Send request" onPress={submit} loading={working} disabled={subject.trim().length < 3 || description.trim().length < 5} />
+            <View style={styles.heading}><LifeBuoy size={17} color={colors.primaryLight} /><Text style={styles.headingText}>{t('newSupportRequest')}</Text></View>
+            <Field label={t('subject')} value={subject} onChangeText={setSubject} placeholder={t('subjectPlaceholder')} />
+            <Field label={t('details')} value={description} onChangeText={setDescription} placeholder={t('detailsPlaceholder')} multiline />
+            <PrimaryButton title={t('sendRequest')} onPress={submit} loading={working} disabled={subject.trim().length < 3 || description.trim().length < 5} />
           </Panel>
-          <Text style={styles.listTitle}>Your requests</Text>
-          {loading ? <LoadingState label="Loading support history…" /> : requests.length === 0 ? (
-            <EmptyState title="No requests yet" detail="Your messages to the Teguzh support team will appear here." />
+          <Text style={styles.listTitle}>{t('yourRequests')}</Text>
+          {loading ? <LoadingState label={t('loadingSupportHistory')} /> : requests.length === 0 ? (
+            <EmptyState title={t('noRequests')} detail={t('supportHistoryEmpty')} />
           ) : requests.map((item) => (
             <Panel key={item.id} style={styles.request}>
               <View style={styles.requestTop}><Text style={styles.subject}>{item.subject}</Text><Text style={styles.status}>{String(item.status || 'OPEN').replace(/_/g, ' ')}</Text></View>

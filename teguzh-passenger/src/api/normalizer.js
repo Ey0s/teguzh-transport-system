@@ -93,6 +93,7 @@ export function normalizeBooking(booking) {
 
   const origin = booking.origin || booking.trip?.schedule?.route?.origin || '';
   const destination = booking.destination || booking.trip?.schedule?.route?.destination || '';
+  const boarding_city = booking.boarding_city || origin;
   const departure_time = booking.departure_time || booking.trip?.schedule?.departure_time || '';
   const arrival_time = booking.arrival_time || booking.trip?.schedule?.arrival_time || '';
   const departureDateValue = booking.trip_date || booking.trip?.departure_date || booking.departure_date;
@@ -132,6 +133,7 @@ export function normalizeBooking(booking) {
     booking_date,
     origin,
     destination,
+    boarding_city,
     departure_time,
     arrival_time,
     departure_date,
@@ -164,6 +166,7 @@ export function normalizeTicket(ticket) {
 
   const origin = ticket.origin || ticket.booking?.trip?.schedule?.route?.origin || '';
   const destination = ticket.destination || ticket.booking?.trip?.schedule?.route?.destination || '';
+  const boarding_city = ticket.boarding_city || ticket.booking?.boarding_city || origin;
   const departure_time = ticket.departure_time || ticket.booking?.trip?.schedule?.departure_time || '';
   const arrival_time = ticket.arrival_time || ticket.booking?.trip?.schedule?.arrival_time || '';
   const departureDateValue = ticket.trip_date || ticket.booking?.trip?.departure_date || ticket.departure_date;
@@ -184,6 +187,7 @@ export function normalizeTicket(ticket) {
     total_price,
     origin,
     destination,
+    boarding_city,
     departure_time,
     arrival_time,
     departure_date,

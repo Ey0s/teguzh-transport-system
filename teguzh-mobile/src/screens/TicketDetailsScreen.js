@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { TicketCheck } from 'lucide-react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import { getTicket } from '../services/passenger';
 import { colors } from '../theme/colors';
 import { LoadingState, Notice, PageHeader, Panel, PassengerScreen, PrimaryButton } from '../components/PassengerUI';
@@ -11,6 +12,7 @@ import { LoadingState, Notice, PageHeader, Panel, PassengerScreen, PrimaryButton
 export default function TicketDetailsScreen({ navigation, route }) {
   const ticketId = route.params?.ticketId;
   const { user } = useAuth();
+  const { t } = useLang();
   const [ticket, setTicket] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -22,47 +24,48 @@ export default function TicketDetailsScreen({ navigation, route }) {
     try {
       setTicket(await getTicket(ticketId));
     } catch (requestError) {
-      setError(requestError.message || 'Could not load this ticket.');
+      setError(requestError.message || t('couldNotLoadTicket'));
     } finally {
       setLoading(false);
     }
-  }, [ticketId, user]);
+  }, [t, ticketId, user]);
 
   useFocusEffect(useCallback(() => { loadTicket(); }, [loadTicket]));
 
-  if (loading) return <PassengerScreen><PageHeader title="Boarding pass" onBack={() => navigation.goBack()} /><LoadingState label="Loading ticket…" /></PassengerScreen>;
-  if (!ticket) return <PassengerScreen><PageHeader title="Boarding pass" onBack={() => navigation.goBack()} /><Notice message={error || 'Ticket not found.'} error /><PrimaryButton title="Try again" onPress={loadTicket} /></PassengerScreen>;
+  if (loading) return <PassengerScreen><PageHeader title={t('boardingPass')} onBack={() => navigation.goBack()} /><LoadingState label={t('loadingTicket')} /></PassengerScreen>;
+  if (!ticket) return <PassengerScreen><PageHeader title={t('boardingPass')} onBack={() => navigation.goBack()} /><Notice message={error || t('ticketNotFound')} error /><PrimaryButton title={t('tryAgain')} onPress={loadTicket} /></PassengerScreen>;
 
   const routeInfo = ticket.booking?.trip?.schedule?.route || {};
-  const origin = ticket.origin || routeInfo.origin || 'Departure';
-  const destination = ticket.destination || routeInfo.destination || 'Destination';
+  const origin = ticket.origin || routeInfo.origin || t('departureCity');
+  const destination = ticket.destination || routeInfo.destination || t('destinationCity');
 
   return (
     <PassengerScreen>
-      <PageHeader title="Boarding pass" subtitle={ticket.ticket_number || ''} onBack={() => navigation.goBack()} />
+      <PageHeader title={t('boardingPass')} subtitle={ticket.ticket_number || ''} onBack={() => navigation.goBack()} />
       <Panel style={styles.ticket}>
         <View style={styles.icon}><TicketCheck size={25} color={colors.primaryLight} /></View>
         <Text style={styles.status}>{String(ticket.status || 'ACTIVE').toUpperCase()}</Text>
         <Text style={styles.route}>{origin}</Text>
-        <Text style={styles.to}>to</Text>
+        <Text style={styles.to}>{t('to')}</Text>
         <Text style={styles.route}>{destination}</Text>
         <Text style={styles.number}>{ticket.ticket_number || ticket.id}</Text>
       </Panel>
       <Panel style={styles.details}>
-        <Info label="Travel date" value={ticket.departure_date || ticket.trip_date || 'See booking'} />
-        <Info label="Departure" value={String(ticket.departure_time || '').slice(0, 5) || '—'} />
-        <Info label="Seat" value={ticket.seat_numbers?.join(', ') || ticket.seat_number || '—'} />
-        <Info label="Operator" value={ticket.company_name || '—'} />
-        <Info label="Bus plate" value={ticket.plate_number || '—'} />
+        <Info label={t('travelDate')} value={ticket.departure_date || ticket.trip_date || t('booking')} />
+        <Info label={t('departure')} value={String(ticket.departure_time || '').slice(0, 5) || '—'} />
+        <Info label={t('seatLabel')} value={ticket.seat_numbers?.join(', ') || ticket.seat_number || '—'} />
+        <Info label={t('boardingCity')} value={ticket.boarding_city || '—'} />
+        <Info label={t('operator')} value={ticket.company_name || '—'} />
+        <Info label={t('busPlate')} value={ticket.plate_number || '—'} />
       </Panel>
       {ticket.qr_code || ticket.ticket_number ? (
         <Panel style={styles.qrPanel}>
-          <Text style={styles.qrTitle}>Boarding verification code</Text>
+          <Text style={styles.qrTitle}>{t('boardingVerificationCode')}</Text>
           <View style={styles.qrCodeWrap}>
             <QRCode value={ticket.qr_code || ticket.ticket_number} size={190} backgroundColor="#FFFFFF" color="#0B1120" />
           </View>
           <Text selectable style={styles.qrCode}>{ticket.ticket_number}</Text>
-          <Text style={styles.hint}>Keep this code ready for inspection when boarding.</Text>
+          <Text style={styles.hint}>{t('qrInspectionHint')}</Text>
         </Panel>
       ) : null}
     </PassengerScreen>

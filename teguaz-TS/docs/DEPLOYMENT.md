@@ -39,6 +39,8 @@ node scripts/migrate.js
 3. Apply each numbered migration file that has not been applied yet
 4. The SUPER_ADMIN seed runs automatically inside `initializeSchema` when no SUPER_ADMIN exists
 
+For automatic mobile Chapa return, set `MOBILE_PAYMENT_RETURN_URL` to the public HTTPS API URL ending in `/api/v1/bookings/payments/mobile-return`. Set `MOBILE_PAYMENT_RETURN_DEEP_LINK` to the deep link registered by the Expo app (default: `teguzh://payment-return`). The return URL must be reachable by the payer's browser. If the bridge URL is unset, mobile checkout still works but the passenger must close the in-app checkout to return to the app.
+
 > **Note:** Never run `node src/config/initDb.js` directly on an upgrade — it will try to apply `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements idempotently, but the numbered migrations own those changes for upgrade paths. Always use `migrate.js`.
 
 ---

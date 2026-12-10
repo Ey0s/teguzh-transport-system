@@ -334,7 +334,7 @@ export default function LoginScreen({ onBack }) {
                   <TouchableOpacity
                     onPress={() => setShowPassword((visible) => !visible)}
                     accessibilityRole="button"
-                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                    accessibilityLabel={showPassword ? t('hidePassword') : t('showPassword')}
                   >
                     {showPassword
                       ? <EyeOff size={17} color={colors.textMuted} />

@@ -1,5 +1,7 @@
 import { bookingService } from '../services/bookingService.js';
 import { AppError } from '../utils/AppError.js';
+import { env } from '../config/env.js';
+import { buildMobilePaymentRedirectUrl } from '../utils/mobilePaymentReturn.js';
 
 /** Validate UUID v4 format to give a clean 400 before hitting the DB. */
 function assertUUID(value, label = 'ID') {
@@ -12,7 +14,7 @@ export const bookingController = {
   /** Reserves a seat on a trip. */
   async createBooking(req, res, next) {
     try {
-      const { trip_id, seat_number, seat_numbers, payment_method } = req.body;
+      const { trip_id, boarding_city, seat_number, seat_numbers, payment_method } = req.body;
       const userId = req.user.id;
       const idempotencyKey = req.get('Idempotency-Key') || null;
       if (idempotencyKey && !/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) {
@@ -30,6 +32,7 @@ export const bookingController = {
       const booking = await bookingService.createBooking({
         userId,
         tripId: trip_id,
+        boardingCity: boarding_city,
         seatNumbers: parsedSeats,
         paymentMethod: payment_method || 'CHAPA',
         idempotencyKey,
@@ -47,11 +50,28 @@ export const bookingController = {
       const { id } = req.params;
       assertUUID(id, 'booking ID');
 
-      const { payment_method, return_url } = req.body;
+      const { payment_method, return_url, mobile_checkout } = req.body;
       if (!payment_method) throw new AppError('payment_method is required.', 400);
 
-      const result = await bookingService.processPayment(id, { paymentMethod: payment_method, returnUrl: return_url }, req.user);
+      const result = await bookingService.processPayment(id, {
+        paymentMethod: payment_method,
+        returnUrl: return_url,
+        mobileCheckout: mobile_checkout,
+      }, req.user);
       res.status(200).json({ status: 'success', data: result });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async mobilePaymentReturn(req, res, next) {
+    try {
+      const transactionReference = req.query.tx_ref || req.query.trx_ref;
+      if (typeof transactionReference !== 'string' || !transactionReference) {
+        throw new AppError('transaction reference is required.', 400);
+      }
+      const redirectUrl = buildMobilePaymentRedirectUrl(env.chapa.mobileReturnDeepLink, transactionReference);
+      res.redirect(302, redirectUrl);
     } catch (error) {
       next(error);
     }

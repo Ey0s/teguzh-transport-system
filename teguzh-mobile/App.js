@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LanguageProvider } from './src/context/LanguageContext';
+import { useLang } from './src/context/LanguageContext';
 import LoginScreen from './src/screens/LoginScreen';
 import MainTabs from './src/navigation/MainTabs';
 import TripDetailsScreen from './src/screens/TripDetailsScreen';
@@ -21,6 +22,12 @@ const Stack = createNativeStackNavigator();
 
 function PassengerApp() {
   const { loading } = useAuth();
+  const { t } = useLang();
+  const translate = useRef(t);
+
+  useEffect(() => {
+    translate.current = t;
+  }, [t]);
 
   useEffect(() => {
     let active = true;
@@ -31,20 +38,24 @@ function PassengerApp() {
       try {
         const result = await confirmPayment(decodeURIComponent(match[1]));
         if (active) {
-          Alert.alert('Payment update', result?.booking ? 'Your booking payment has been confirmed.' : 'Payment confirmation was received.');
+          const paymentStatus = String(result?.payment_status || '').toUpperCase();
+          const message = paymentStatus === 'COMPLETED'
+            ? translate.current('paymentReturnConfirmed')
+            : paymentStatus === 'FAILED'
+              ? translate.current('paymentReturnFailed')
+              : translate.current('paymentReturnPending');
+          Alert.alert(translate.current('paymentStatusTitle'), message);
         }
       } catch (error) {
-        if (active) Alert.alert('Payment status', error.message || 'We could not confirm the payment yet. Check My trips shortly.');
+        if (active) Alert.alert(translate.current('paymentStatusTitle'), translate.current('couldNotConfirmPayment'));
       }
     };
 
     Linking.getInitialURL().then((url) => {
       if (url) handlePaymentReturn({ url });
     }).catch((error) => console.warn('Unable to read the initial payment URL.', error));
-    const subscription = Linking.addEventListener('url', handlePaymentReturn);
     return () => {
       active = false;
-      subscription.remove();
     };
   }, []);
 

@@ -70,7 +70,7 @@ export default function TripCard({ trip }) {
             <ArrowRight size={14} className={styles.arrow} />
             <div className={styles.dot} />
           </div>
-          <span className={styles.distance}>{distance ? `${distance} ${t('km')}` : 'Direct'}</span>
+          <span className={styles.distance}>{distance ? `${distance} ${t('km')}` : t('direct')}</span>
         </div>
 
         <div className={styles.timeBlock}>

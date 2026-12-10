@@ -187,6 +187,9 @@ function PassengerRow({ item, t }) {
           {!!(item.passenger_phone ?? item.phone) && (
             <Text style={styles.passengerPhone}>{item.passenger_phone ?? item.phone}</Text>
           )}
+          {!!item.boarding_city && (
+            <Text style={styles.passengerPhone}>Boards at {item.boarding_city}</Text>
+          )}
         </View>
       </View>
       <StatusBadge status={status} />

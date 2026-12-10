@@ -52,9 +52,10 @@ export async function getTrackableTrips() {
   return getList(response, 'trips');
 }
 
-export async function createBooking({ tripId, seats }) {
+export async function createBooking({ tripId, seats, boardingCity }) {
   const response = await api.post('/bookings', {
     trip_id: tripId,
+    boarding_city: boardingCity,
     seat_numbers: seats,
     payment_method: 'CHAPA',
   }, {
@@ -75,7 +76,7 @@ export async function getBooking(id) {
 export async function payForBooking(id) {
   const response = await api.post(`/bookings/${id}/pay`, {
     payment_method: 'CHAPA',
-    return_url: 'teguzh://payment-return',
+    mobile_checkout: true,
   });
   return getData(response);
 }

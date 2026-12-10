@@ -3,12 +3,14 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Activity, BusFront, MapPin, Navigation, RefreshCw } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import { getTrackableTrips, getTripTracking } from '../services/passenger';
 import { colors } from '../theme/colors';
 import { EmptyState, LoadingState, Notice, PageHeader, Panel, PassengerScreen } from '../components/PassengerUI';
 
 export default function TrackingScreen({ navigation, route }) {
   const { user } = useAuth();
+  const { t, lang } = useLang();
   const requestedTripId = route.params?.tripId;
   const [tripId, setTripId] = useState(requestedTripId || '');
   const [trips, setTrips] = useState([]);
@@ -47,12 +49,12 @@ export default function TrackingScreen({ navigation, route }) {
         }
       }
     } catch (requestError) {
-      setError(requestError.message || 'Live tracking is not available for this trip.');
+      setError(requestError.message || t('couldNotLoadTracking'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [requestedTripId, tripId, user]);
+  }, [requestedTripId, t, tripId, user]);
 
   useFocusEffect(useCallback(() => {
     loadTracking();
@@ -61,30 +63,30 @@ export default function TrackingScreen({ navigation, route }) {
   }, [loadTracking]));
 
   const activeTrip = trips.find((trip) => trip.id === tripId);
-  const origin = tracking?.origin || tracking?.route?.origin || activeTrip?.origin || 'Departure';
-  const destination = tracking?.destination || tracking?.route?.destination || activeTrip?.destination || 'Destination';
+  const origin = tracking?.origin || tracking?.route?.origin || activeTrip?.origin || t('departureCity');
+  const destination = tracking?.destination || tracking?.route?.destination || activeTrip?.destination || t('destinationCity');
   const latitude = tracking?.current_latitude;
   const longitude = tracking?.current_longitude;
 
   return (
     <PassengerScreen>
       <PageHeader
-        title="Live tracking"
-        subtitle="Updates refresh automatically every 30 seconds."
+        title={t('liveTrackingTitle')}
+        subtitle={t('trackingSubtitle')}
         onBack={() => navigation.goBack()}
         right={<TouchableOpacity style={styles.refresh} onPress={() => loadTracking(true)} disabled={refreshing} accessibilityRole="button"><RefreshCw size={17} color={colors.primaryLight} /></TouchableOpacity>}
       />
       {error ? <Notice message={error} error /> : null}
       {!user ? (
-        <EmptyState title="Sign in to track your bus" detail="Live GPS is available for trips linked to your bookings." action="Sign in" onAction={() => navigation.navigate('Login')} />
+        <EmptyState title={t('signInToTrack')} detail={t('trackingSignInHelp')} action={t('login')} onAction={() => navigation.navigate('Login')} />
       ) : loading ? (
-        <LoadingState label="Connecting to live trip updates…" />
+        <LoadingState label={t('connectingToUpdates')} />
       ) : !tracking ? (
-        <EmptyState title="No active trip to track" detail="When a booked bus is en route, its latest status will appear here." />
+        <EmptyState title={t('noActiveTrip')} detail={t('noActiveTripHelp')} />
       ) : (
         <>
           <Panel style={styles.hero}>
-            <View style={styles.liveLabel}><View style={styles.dot} /><Text style={styles.liveText}>LIVE TRIP</Text></View>
+            <View style={styles.liveLabel}><View style={styles.dot} /><Text style={styles.liveText}>{t('liveTrip')}</Text></View>
             <View style={styles.route}>
               <BusFront size={19} color={colors.primaryLight} />
               <Text style={styles.routeText}>{origin} <Text style={styles.arrow}>→</Text> {destination}</Text>
@@ -92,14 +94,14 @@ export default function TrackingScreen({ navigation, route }) {
             <Text style={styles.status}>{String(tracking.trip_status || activeTrip?.trip_status || 'EN_ROUTE').replace(/_/g, ' ')}</Text>
           </Panel>
           <Panel style={styles.metrics}>
-            <Metric icon={<Navigation size={16} color={colors.accentLight} />} label="Current location" value={latitude != null && longitude != null ? `${Number(latitude).toFixed(4)}, ${Number(longitude).toFixed(4)}` : 'Location not reported'} />
-            <Metric icon={<Activity size={16} color={colors.accentLight} />} label="Speed" value={tracking.current_speed != null ? `${tracking.current_speed} km/h` : 'Not reported'} />
-            <Metric icon={<MapPin size={16} color={colors.accentLight} />} label="Estimated arrival" value={tracking.estimated_arrival ? new Date(tracking.estimated_arrival).toLocaleString() : 'Not available'} />
-            <Metric icon={<BusFront size={16} color={colors.accentLight} />} label="Bus" value={`${tracking.company_name || activeTrip?.company_name || 'Operator'} · ${tracking.plate_number || activeTrip?.plate_number || 'Plate not listed'}`} />
+            <Metric icon={<Navigation size={16} color={colors.accentLight} />} label={t('currentLocation')} value={latitude != null && longitude != null ? `${Number(latitude).toFixed(4)}, ${Number(longitude).toFixed(4)}` : t('locationNotReported')} />
+            <Metric icon={<Activity size={16} color={colors.accentLight} />} label={t('speed')} value={tracking.current_speed != null ? `${tracking.current_speed} km/h` : t('notReported')} />
+            <Metric icon={<MapPin size={16} color={colors.accentLight} />} label={t('estimatedArrival')} value={tracking.estimated_arrival ? new Date(tracking.estimated_arrival).toLocaleString(lang === 'am' ? 'am-ET' : lang === 'om' ? 'om-ET' : 'en') : t('notAvailable')} />
+            <Metric icon={<BusFront size={16} color={colors.accentLight} />} label={t('bus')} value={`${tracking.company_name || activeTrip?.company_name || t('operator')} · ${tracking.plate_number || activeTrip?.plate_number || t('plateNotListed')}`} />
           </Panel>
           {trips.length > 1 ? (
             <View style={styles.otherTrips}>
-              <Text style={styles.otherHeading}>Your trackable trips</Text>
+              <Text style={styles.otherHeading}>{t('trackableTrips')}</Text>
               {trips.map((trip) => (
                 <TouchableOpacity key={trip.id} style={[styles.trip, trip.id === tripId && styles.tripActive]} onPress={() => { setTripId(trip.id); loadSpecificTrip(trip.id); }} accessibilityRole="button">
                   <Text style={styles.tripText}>{trip.origin || 'Departure'} → {trip.destination || 'Destination'}</Text>
@@ -120,7 +122,7 @@ export default function TrackingScreen({ navigation, route }) {
     try {
       setTracking(await getTripTracking(id));
     } catch (requestError) {
-      setError(requestError.message || 'Could not load tracking for this trip.');
+      setError(requestError.message || t('couldNotLoadTripTracking'));
     } finally {
       setLoading(false);
     }
