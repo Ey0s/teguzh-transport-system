@@ -664,7 +664,7 @@ export default function HomeScreen({ onLoginPress, onAccountPress, onTripPress }
 
           {/* quick date chips */}
           <View style={styles.chipRow}>
-            [[t('today'), today], [t('tomorrow'), tomorrow]].map(([label, val]) => (
+            {[[t('today'), today], [t('tomorrow'), tomorrow]].map(([label, val]) => (
               <TouchableOpacity
                 key={label}
                 style={[styles.chip, travelDate === val && styles.chipActive]}
