@@ -3,8 +3,7 @@ import { Activity, MapPin, RefreshCw } from 'lucide-react';
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+import { API_URL } from './apiConfig.js';
 
 async function trackingApi() {
   const response = await fetch(`${API_URL}/trips/tracking/active`, {

@@ -69,7 +69,7 @@ npm install
 npm run dev
 ```
 
-The admin app defaults to `http://localhost:5000/api/v1`; set `VITE_API_URL` if your API runs elsewhere.
+The admin app uses `http://localhost:5000/api/v1` in development and `https://teguaz-backend.onrender.com/api/v1` in production. Set `VITE_API_URL` at build time to override either default.
 
 For the passenger web app:
 

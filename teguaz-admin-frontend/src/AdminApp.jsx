@@ -3,8 +3,8 @@ import { Activity, ArrowRight, Building2, BusFront, CalendarDays, CheckCircle2, 
 import { AIReport, OverviewCharts } from './AIReport.jsx';
 import { countOpenSupportCases, SupportInbox } from './SupportInbox.jsx';
 import { Tracking } from './Tracking.jsx';
+import { API_URL } from './apiConfig.js';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 const TOKEN_KEY = 'teguaz_admin_token';
 const USER_KEY = 'teguaz_admin_user';
 
