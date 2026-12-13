@@ -43,6 +43,8 @@ npm start
 
 When the backend starts, it creates the initial SUPER_ADMIN if none exists, using the four `SUPER_ADMIN_*` environment variables above. An existing SUPER_ADMIN is left unchanged. Set a unique `SUPER_ADMIN_PASSWORD` of at least 12 characters; the account is marked to require a password change.
 
+For passenger-web Chapa checkout, add the deployed frontend origin to `CORS_ORIGINS` (origin only, no path), for example `https://astonishing-paletas-eb0bc7.netlify.app`. Keep any other frontend origins already in the list. Set `CHAPA_RETURN_URL` to a public page such as `https://astonishing-paletas-eb0bc7.netlify.app/my-bookings`. The API validates custom payment return URLs against this origin allowlist.
+
 For automatic mobile Chapa return, set `MOBILE_PAYMENT_RETURN_URL` to the public HTTPS API URL ending in `/api/v1/bookings/payments/mobile-return`. Set `MOBILE_PAYMENT_RETURN_DEEP_LINK` to the deep link registered by the Expo app (default: `teguzh://payment-return`). The return URL must be reachable by the payer's browser. If the bridge URL is unset, mobile checkout still works but the passenger must close the in-app checkout to return to the app.
 
 > **Note:** Never run `node src/config/initDb.js` directly on an upgrade — it will try to apply `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements idempotently, but the numbered migrations own those changes for upgrade paths. Always use `migrate.js`.
