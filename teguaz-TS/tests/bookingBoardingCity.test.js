@@ -24,11 +24,12 @@ test('booking validation preserves compatibility when boarding city is omitted',
   assert.equal(result.data.boarding_city, undefined);
 });
 
-test('booking validation rejects a blank boarding city', () => {
+test('booking validation treats a blank boarding city as omitted', () => {
   const result = schemas.booking.create.safeParse({
     ...validBooking,
     boarding_city: '  ',
   });
 
-  assert.equal(result.success, false);
+  assert.equal(result.success, true);
+  assert.equal(result.data.boarding_city, undefined);
 });

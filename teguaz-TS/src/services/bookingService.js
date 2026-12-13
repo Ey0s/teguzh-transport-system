@@ -11,6 +11,7 @@ import { AppError } from '../utils/AppError.js';
 import { assertCompanyAccess, isPaymentAmountValid } from '../utils/tenantAccess.js';
 import { notificationRepository } from '../repositories/notificationRepository.js';
 import { refundService } from './refundService.js';
+import { ticketSmsService } from './ticketSmsService.js';
 import { logger } from '../utils/logger.js';
 
 function gatewayMessage(payload, fallback) {
@@ -357,6 +358,16 @@ export const bookingService = {
           user_id: lockedBooking.passenger_user_id,
           booking_id: lockedBooking.id,
           booking_reference: lockedBooking.booking_reference || lockedBooking.id,
+          passenger_phone: lockedBooking.passenger_phone,
+          ticket_number: ticket.ticket_number,
+          origin: lockedBooking.origin,
+          destination: lockedBooking.destination,
+          trip_date: lockedBooking.trip_date,
+          departure_time: lockedBooking.departure_time,
+          seat_numbers: lockedBooking.seat_numbers,
+          seat_number: lockedBooking.seat_number,
+          boarding_city: lockedBooking.boarding_city,
+          total_price: lockedBooking.total_price,
         },
       };
     });
@@ -375,6 +386,16 @@ export const bookingService = {
         });
       } catch (error) {
         logger.error('Payment confirmation notification failed', {
+          booking_id: result.notification.booking_id,
+          name: error.name,
+          code: error.code,
+          message: error.message,
+        });
+      }
+      try {
+        await ticketSmsService.sendConfirmedTicketSms(result.notification);
+      } catch (error) {
+        logger.error('Confirmed ticket SMS could not be sent', {
           booking_id: result.notification.booking_id,
           name: error.name,
           code: error.code,
