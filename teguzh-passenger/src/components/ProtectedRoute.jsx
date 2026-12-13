@@ -10,7 +10,7 @@ export default function ProtectedRoute({ children }) {
     return <LoadingSpinner fullPage text="Checking authentication..." />;
   }
 
-  if (!user) {
+  if (!user || user.role !== 'PASSENGER') {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

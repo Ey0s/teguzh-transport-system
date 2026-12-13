@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import { authApi } from '../api/auth.js';
 
 const AuthContext = createContext(null);
+const PASSENGER_ROLE = 'PASSENGER';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -15,7 +16,11 @@ export function AuthProvider({ children }) {
     }
     try {
       const res = await authApi.getMe();
-      setUser(res.data?.user || res.data);
+      const authenticatedUser = res.data?.user || res.data;
+      if (authenticatedUser?.role !== PASSENGER_ROLE) {
+        throw new Error('This account is not authorized to use the passenger portal.');
+      }
+      setUser(authenticatedUser);
     } catch (err) {
       localStorage.removeItem('teguzh_token');
       setUser(null);
@@ -41,8 +46,20 @@ export function AuthProvider({ children }) {
     try {
       const res = await authApi.login(credentials);
       const token = res.data?.token || res.token;
+      const authenticatedUser = res.data?.user || res.user;
+      if (authenticatedUser?.role !== PASSENGER_ROLE) {
+        localStorage.removeItem('teguzh_token');
+        setUser(null);
+        return {
+          success: false,
+          message: 'This account is for company or staff operations. Please use the appropriate portal.',
+        };
+      }
+      if (!token) {
+        throw new Error('Login failed: the authentication token was not returned.');
+      }
       localStorage.setItem('teguzh_token', token);
-      setUser(res.data?.user || res.user);
+      setUser(authenticatedUser);
       return { success: true };
     } catch (err) {
       return { success: false, message: err.message };
